@@ -16,6 +16,7 @@ export const privateApiSlice = createApi({
     },
   }),
 
+
   tagTypes: ["User"],
 
   endpoints: (builder) => ({

@@ -1,3 +1,4 @@
+
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 export const publicApiSlice = createApi({
@@ -5,6 +6,11 @@ export const publicApiSlice = createApi({
 
   baseQuery: fetchBaseQuery({
     baseUrl: import.meta.env.VITE_API_BASE_URL,
+    prepareHeaders: (headers) => {
+      headers.set("Accept", "application/json");
+      headers.set("Content-Type", "application/json");
+      return headers;
+    },
   }),
 
   endpoints: (builder) => ({
@@ -135,8 +141,6 @@ export const publicApiSlice = createApi({
       query: () => "/home-fund-data",
     }),
 
-    
-
     // SEND MAIL
     SendMail: builder.mutation({
       query: (data) => ({
@@ -149,7 +153,7 @@ export const publicApiSlice = createApi({
     // SEND MAIL OTP
     sendOtp: builder.mutation({
       query: (data) => ({
-        url: "/send-otp",
+        url: "/signup/send-otp",
         method: "POST",
         body: data,
       }),
@@ -158,7 +162,7 @@ export const publicApiSlice = createApi({
     // VERIFY MAIL OTP
     verifyOtp: builder.mutation({
       query: (data) => ({
-        url: "/verify-otp",
+        url: "/signup/verify-otp",
         method: "POST",
         body: data,
       }),
@@ -215,6 +219,55 @@ export const publicApiSlice = createApi({
         },
       }),
     }),
+
+    // =====================================
+    // AUTHENTICATION APIS
+    // =====================================
+
+    // SIGNUP API
+    signup: builder.mutation({
+      query: (data) => ({
+        url: "/signup",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    // LOGIN API
+    login: builder.mutation({
+      query: (data) => ({
+        url: "/login",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    // FORGOT PASSWORD API
+    forgotPassword: builder.mutation({
+      query: (data) => ({
+        url: "/forgot-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    // VERIFY FORGOT PASSWORD OTP API
+    verifyForgotPasswordOtp: builder.mutation({
+      query: (data) => ({
+        url: "/verify-forgot-password-otp",
+        method: "POST",
+        body: data,
+      }),
+    }),
+
+    // RESET PASSWORD API
+    resetPassword: builder.mutation({
+      query: (data) => ({
+        url: "/reset-password",
+        method: "POST",
+        body: data,
+      }),
+    }),
   }),
 });
 
@@ -249,5 +302,13 @@ export const {
   useGetMemberPageQuery,
   useGetMemberDirectoryByIdQuery,
   useGetInsightReportsQuery,
-  useGetDisClamerQuery
+  useGetDisClamerQuery,
+
+  // AUTHENTICATION HOOKS
+  useSignupMutation,
+  useLoginMutation,
+  useForgotPasswordMutation,
+  useVerifyForgotPasswordOtpMutation,
+  useResetPasswordMutation,
+
 } = publicApiSlice;

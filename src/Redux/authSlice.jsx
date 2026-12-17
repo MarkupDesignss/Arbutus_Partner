@@ -1,4 +1,9 @@
+
 import { createSlice } from "@reduxjs/toolkit";
+
+// ========================================
+// INITIAL AUTH STATE
+// ========================================
 
 const initialState = {
   token: null,
@@ -9,34 +14,119 @@ const initialState = {
   message: "",
 };
 
+// ========================================
+// TOKEN VALIDATION
+// ========================================
+
+const hasValidToken = (token) => {
+  return (
+    typeof token === "string" &&
+    token.trim().length > 0 &&
+    !/^(null|undefined|false|true|0)$/i.test(token.trim())
+  );
+};
+
+// ========================================
+// AUTH SLICE
+// ========================================
+
 const authSlice = createSlice({
   name: "auth",
+
   initialState,
+
   reducers: {
+    // ====================================
+    // SAVE ONLY AUTHENTICATED SESSION
+    // ====================================
+
     setCredentials: (state, action) => {
-      state.token = action.payload.token;
-      state.user = action.payload.user;
-      state.email =
-        action.payload.email || action.payload.user?.email || null;
-      state.subscription = action.payload.subscription ?? null;
-      state.status = action.payload.status ?? true;
-      state.message = action.payload.message ?? "";
-    },
-    
-    setEmail: (state, action) => {
-      state.email = action.payload;
+      const payload = action.payload ?? {};
+
+      const token = payload.token;
+
+      // Never save credentials without token
+      if (
+        !hasValidToken(token) ||
+        payload.status === false ||
+        payload.success === false
+      ) {
+        return;
+      }
+
+      const email =
+        payload.user?.email ||
+        payload.email ||
+        null;
+
+      state.token = token.trim();
+
+      state.user = payload.user ?? {
+        email,
+        firstName: payload.firstName ?? "",
+        lastName: payload.lastName ?? "",
+      };
+
+      state.email = email;
+
+      state.subscription =
+        payload.subscription ?? null;
+
+      state.status = true;
+
+      state.message =
+        payload.message ?? "Login successful.";
     },
 
-    logout: (state) => {
-      state.token = null;
-      state.user = null;
-      state.email = null;
-      state.subscription = null;
-      state.status = false;
-      state.message = "";
+    // ====================================
+    // DISABLE STANDALONE EMAIL PERSISTENCE
+    // ====================================
+
+    setEmail: () => {
+      // Intentionally disabled.
+      // Retained for backward compatibility.
+      // Signup and OTP email must remain
+      // in component local state only.
     },
+
+    // ====================================
+    // LOGOUT / CLEAR AUTH STATE
+    // ====================================
+
+    logout: () => ({
+      ...initialState,
+    }),
   },
 });
 
-export const { setCredentials, setEmail, logout } = authSlice.actions;
+// ========================================
+// EXPORT ACTIONS
+// ========================================
+
+export const {
+  setCredentials,
+  setEmail,
+  logout,
+} = authSlice.actions;
+
+// ========================================
+// AUTH SELECTORS
+// ========================================
+
+export const selectAuth = (state) =>
+  state.auth;
+
+export const selectToken = (state) =>
+  hasValidToken(state.auth?.token)
+    ? state.auth.token
+    : null;
+
+export const selectIsAuthenticated = (state) =>
+  hasValidToken(state.auth?.token);
+
+export const selectCurrentUser = (state) =>
+  hasValidToken(state.auth?.token)
+    ? state.auth.user
+    : null;
+
 export default authSlice.reducer;

@@ -27,6 +27,10 @@ import PartnerDirectory from "./Components/PartnerDirectory";
 import FieraRealEstate from "./Components/PartnerPage/FieraRealEstate";
 import AlternativeInvestmentsPage from "./Components/Insightreport/Alternativeinvestments";
 import Disclamer from "./Disclamer";
+import Loginplan from "./Components/Levels/Loginplan";
+import Signupplan from "./Components/Levels/Signupplan";
+import ForgotPasswordplan from "./Components/Levels/ForgotPasswordplan";
+import ResetPasswordplan from "./Components/Levels/ResetPasswordplan";
 
 const Navigater = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -67,6 +71,12 @@ const Navigater = () => {
         <Route path="/payment-success" element={<PaymentSuccess />} />
         <Route path="/Researchpage" element={<Researchpage />} />
         <Route path="/Disclaimer" element={<Disclamer />} />
+
+      
+        <Route path="/login-plan" element={<Loginplan />} />
+        <Route path="/signup-plan" element={<Signupplan />} />
+        <Route path="/forgot-password-plan" element={<ForgotPasswordplan />} />
+        <Route path="/reset-password-plan" element={<ResetPasswordplan />} />
 
         {/* Partner Pages */}
         <Route path="/PartnerDirectory" element={<PartnerDirectory />} />

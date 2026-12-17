@@ -1,57 +1,299 @@
+
 import React, {
   useState,
   useRef,
   useEffect,
   useCallback,
 } from "react";
+
 import {
   X,
-
   ShieldCheck,
   ArrowLeft,
   Loader2,
   ChevronDown,
+  Check,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
+  Mail,
+  Lock,
+  UserRound,
 } from "lucide-react";
-import Swal from "sweetalert2";
+
 import { useDispatch } from "react-redux";
 
 import {
   useSendOtpMutation,
   useVerifyOtpMutation,
+  useSignupMutation,
+  useLoginMutation,
 } from "../../Redux/api/publicApiSlice";
 
-import {
-  setEmail as setAuthEmail,
-  setCredentials,
-} from "../../Redux/authSlice";
+import { setCredentials } from "../../Redux/authSlice";
 
 import TremsandCondition from "../../TremsandCondition";
 import Privacypolicy from "../../Privacypolicy";
 import Disclamer from "../../Disclamer";
 
-// =========================
+// ========================================
 // SHARED STYLES
-// =========================
-const inputBase =
-  "w-full rounded-xl border border-gray-300 bg-gray-50/60 py-3 px-4 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-[#2A57C4] focus:bg-white focus:ring-4 focus:ring-[#2A57C4]/15";
+// ========================================
 
-const labelBase = "mb-1.5 block text-sm font-medium text-gray-700";
+const inputBase =
+  "w-full rounded-xl border bg-gray-50/60 py-2.5 px-3.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:bg-white focus:ring-4";
+
+const labelBase = "mb-1 block text-sm font-medium text-gray-700";
 
 const primaryBtn =
-  "flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2A57C4] py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#2A57C4]/25 transition hover:bg-[#2249a6] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2A57C4]/30 disabled:cursor-not-allowed disabled:opacity-60";
+  "flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2A57C4] py-3 text-sm font-semibold text-white shadow-lg shadow-[#2A57C4]/25 transition hover:bg-[#2249a6] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2A57C4]/30 disabled:cursor-not-allowed disabled:opacity-60";
 
-// Small wrapper: label + input (icons removed)
-const Field = ({ label, required, children }) => (
-  <div>
+const getInputClass = (hasError = false, extra = "") =>
+  `${inputBase} ${hasError
+    ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
+    : "border-gray-300 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+  } ${extra}`;
+
+// ========================================
+// TOP RIGHT TOAST
+// ========================================
+
+const ToastContainer = ({ toast, onClose }) => {
+  if (!toast) return null;
+
+  const isSuccess = toast.type === "success";
+
+  return (
+    <div className="fixed right-4 top-4 z-[20000] w-[calc(100%-2rem)] max-w-sm animate-[toastIn_0.3s_ease-out] sm:right-6 sm:top-6">
+      <div
+        className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-2xl ${isSuccess ? "border-green-200" : "border-red-200"
+          }`}
+      >
+        <div
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${isSuccess
+              ? "bg-green-100 text-green-600"
+              : "bg-red-100 text-red-600"
+            }`}
+        >
+          {isSuccess ? (
+            <CheckCircle2 size={21} />
+          ) : (
+            <AlertCircle size={21} />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h4
+            className={`text-sm font-semibold ${isSuccess ? "text-green-700" : "text-red-700"
+              }`}
+          >
+            {toast.title}
+          </h4>
+
+          <p className="mt-1 break-words text-sm leading-5 text-gray-600">
+            {toast.message}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="shrink-0 cursor-pointer text-gray-400 transition hover:text-gray-700"
+          aria-label="Close notification"
+        >
+          <X size={18} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ========================================
+// FIELD COMPONENT
+// ========================================
+
+const Field = ({ label, required, children, error }) => (
+  <div className="min-w-0">
     <label className={labelBase}>
       {label}
       {required && <span className="ml-0.5 text-red-500">*</span>}
     </label>
+
     <div className="relative">{children}</div>
+
+    {error && (
+      <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-600">
+        <AlertCircle size={13} className="shrink-0" />
+        {error}
+      </p>
+    )}
   </div>
 );
 
-// Popup wrapper for Terms / Privacy / Disclaimer
+// ========================================
+// PASSWORD INPUT
+// ========================================
+
+const PasswordInput = ({
+  value,
+  onChange,
+  placeholder,
+  show,
+  onToggle,
+  error,
+}) => (
+  <>
+    <input
+      type={show ? "text" : "password"}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className={getInputClass(error, "pr-11")}
+    />
+
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={show ? "Hide password" : "Show password"}
+      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400 hover:text-gray-700"
+    >
+      {show ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  </>
+);
+
+// ========================================
+// CUSTOM DROPDOWN
+// ========================================
+
+const industryOptions = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+];
+
+const CustomSelect = ({
+  value,
+  onChange,
+  options,
+  placeholder,
+  ariaLabel,
+  error,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  const wrapRef = useRef(null);
+
+  const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutside = (e) => {
+      if (!wrapRef.current?.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+    };
+  }, [open]);
+
+  const openList = () => {
+    setActive(
+      Math.max(
+        options.findIndex((o) => o.value === value),
+        0
+      )
+    );
+
+    setOpen(true);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape" || e.key === "Tab") {
+      setOpen(false);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+
+      if (!open) return openList();
+
+      const move = e.key === "ArrowDown" ? 1 : -1;
+
+      setActive(
+        (i) => (i + move + options.length) % options.length
+      );
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+
+      if (!open) return openList();
+
+      onChange(options[active].value);
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={handleKeyDown}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${ariaLabel}: ${selected?.label || placeholder}`}
+        className={`${getInputClass(error)} flex cursor-pointer items-center justify-between text-left`}
+      >
+        <span className={selected ? "text-gray-900" : "text-gray-400"}>
+          {selected?.label || placeholder}
+        </span>
+
+        <ChevronDown
+          size={18}
+          className={`text-gray-400 transition-transform ${open ? "rotate-180 text-[#2A57C4]" : ""
+            }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl"
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.value}
+              role="option"
+              aria-selected={option.value === value}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${index === active ? "bg-[#2A57C4]/10" : ""
+                } ${option.value === value
+                  ? "font-semibold text-[#2A57C4]"
+                  : "text-gray-700"
+                }`}
+            >
+              {option.label}
+              {option.value === value && <Check size={16} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+// ========================================
+// LEGAL POPUP
+// ========================================
+
 const LegalPopup = ({ onClose, label, children }) => (
   <div
     className="fixed inset-0 z-[10000] flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
@@ -69,32 +311,179 @@ const LegalPopup = ({ onClose, label, children }) => (
       >
         <X size={20} />
       </button>
+
       {children}
     </div>
   </div>
 );
 
+// Authentication helpers: never read a token from signup, send-OTP,
+// or an earlier login challenge response.
+const getUserFromResponse = (res) =>
+  res?.data?.user || res?.user || res?.data || {};
+
+const getTokenFromResponse = (res) => {
+  const user = getUserFromResponse(res);
+  const candidates = [res?.access_token, res?.data?.access_token,
+  res?.token, res?.data?.token, user?.access_token, user?.token];
+  return candidates.find((value) =>
+    typeof value === "string" && value.trim().length > 0 &&
+    !/^(null|undefined|false|true|0)$/i.test(value.trim())
+  )?.trim() || null;
+};
+
+// API success and account approval are different fields. A successful
+// registration may return { status: true, data: { status: 0, ... } }.
+const isFailureFlag = (value) => value === false || value === 0 ||
+  (typeof value === "string" && /^(false|0|failed|failure|error)$/i.test(value.trim()));
+
+const isAccountRecord = (value) => Boolean(value && typeof value === "object" &&
+  !Array.isArray(value) && (value.id != null || value.email != null || value.name != null));
+
+const assertApiSuccess = (res, fallback) => {
+  const outerFlags = [res?.status, res?.success].filter((v) => v != null);
+  // Only consider nested envelope flags if there are no top-level flags.
+  // A user's nested status is NOT the API success flag.
+  const flags = outerFlags.length ? outerFlags : [
+    isAccountRecord(res?.data) ? undefined : res?.data?.status,
+    res?.data?.success,
+  ];
+  if (!res || flags.some(isFailureFlag)) {
+    throw new Error(res?.message || res?.data?.message || fallback);
+  }
+};
+
+const assertLoginApproved = (res) => {
+  const user = getUserFromResponse(res);
+  const message = String(res?.message || res?.data?.message || "");
+  const pendingMessage = /pending.*approval|awaiting.*approval|not (?:yet )?approved|approval.*pending|not been approved/i.test(message);
+  const pendingAccount = isAccountRecord(user) &&
+    (user.status === 0 || user.status === "0" || user.status === false);
+  if (pendingMessage || pendingAccount) {
+    throw new Error(pendingMessage ? message : "Your account is pending admin approval. Please try again after approval.");
+  }
+};
+
+// Never persist sensitive account fields or a complete API envelope.
+const getSafeUser = (res, email) => {
+  const candidate = getUserFromResponse(res);
+  const user = isAccountRecord(candidate) ? candidate : {};
+  const safeUser = Object.fromEntries(Object.entries(user).filter(([key]) =>
+    !/password|otp|token|secret|remember|credential/i.test(key)
+  ));
+  return { ...safeUser, email: safeUser.email || email.trim() };
+};
+
+const isOtpRequired = (res) => {
+  const data = res?.data || {};
+
+  const message = String(
+    res?.message || data?.message || ""
+  ).toLowerCase();
+
+  return (
+    res?.requires_otp === true ||
+    res?.otp_required === true ||
+    res?.need_otp === true ||
+    res?.is_otp_required === true ||
+    res?.otp_sent === true ||
+    data?.requires_otp === true ||
+    data?.otp_required === true ||
+    data?.need_otp === true ||
+    data?.is_otp_required === true ||
+    data?.otp_sent === true ||
+    res?.status === "otp_required" ||
+    data?.status === "otp_required" ||
+    message.includes("otp sent") ||
+    message.includes("otp has been sent") ||
+    message.includes("verify otp")
+  );
+};
+
+const buildCredentials = (res, email) => {
+  assertLoginApproved(res);
+  assertApiSuccess(res, "Authentication failed.");
+  const token = getTokenFromResponse(res);
+  if (!token) {
+    throw new Error("Authentication token was not returned by the API. Please login again.");
+  }
+  const user = getSafeUser(res, email);
+  return {
+    token,
+    user,
+    email: user?.email || email.trim(),
+    firstName: user?.firstName || user?.first_name || user?.name || "",
+    lastName: user?.lastName || user?.last_name || "",
+    subscription: res?.data?.subscription ?? res?.subscription ?? user?.subscription ?? null,
+    status: true,
+    message: res?.message || res?.data?.message || "Login successful.",
+  };
+};
+
+// ========================================
+// MAIN COMPONENT
+// ========================================
+
 const LoginAuth = ({ isOpen, onClose }) => {
+  // login | register
+  const [mode, setMode] = useState("login");
+
+  // Step 1 = form, Step 2 = OTP
   const [step, setStep] = useState(1);
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [agreed, setAgreed] = useState(false);
-  const [otp, setOtp] = useState(["", "", "", ""]);
-  const [isVerifying, setIsVerifying] = useState(false);
 
-  // Industry professional dropdown
+  const [password, setPassword] = useState("");
+  const [confirmedPassword, setConfirmedPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [agreed, setAgreed] = useState(false);
+
   const [industry_professional, setindustry_professional] = useState("");
 
-  // Terms, Privacy & Disclaimer popup states
+  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [otpError, setOtpError] = useState("");
+
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
+
+  const [errors, setErrors] = useState({});
+
+  const [toast, setToast] = useState(null);
+
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   const dispatch = useDispatch();
 
-  const [sendOtp, { isLoading: isSendingOtp }] = useSendOtpMutation();
-  const [verifyOtp, { isLoading: isVerifyingOtp }] = useVerifyOtpMutation();
+  const toastTimer = useRef(null);
+  const verifyLock = useRef(false);
+  const requestLock = useRef(false);
+  const flowId = useRef(0);
+  const completed = useRef(false);
+  const closeTimer = useRef(null);
+  const resendAvailableAt = useRef(0);
+
+  const startResendCooldown = useCallback(() => {
+    resendAvailableAt.current = Date.now() + 30000;
+    setResendSeconds(30);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || step !== 2 || registrationComplete) return;
+    const update = () => setResendSeconds(Math.max(0,
+      Math.ceil((resendAvailableAt.current - Date.now()) / 1000)));
+    update();
+    const timer = setInterval(update, 250);
+    return () => clearInterval(timer);
+  }, [isOpen, step, registrationComplete]);
 
   const otpRefs = [
     useRef(null),
@@ -103,556 +492,1354 @@ const LoginAuth = ({ isOpen, onClose }) => {
     useRef(null),
   ];
 
+  // ========================================
+  // API MUTATIONS
+  // ========================================
+
+  const [login, { isLoading: isLoggingIn }] =
+    useLoginMutation();
+
+  const [sendOtp, { isLoading: isSendingOtp }] =
+    useSendOtpMutation();
+
+  const [verifyOtp, { isLoading: isVerifyingOtp }] =
+    useVerifyOtpMutation();
+
+  const [signup, { isLoading: isSigningUp }] =
+    useSignupMutation();
+
+  // ========================================
+  // TOAST HANDLER
+  // ========================================
+
+  const showToast = useCallback((type, title, message) => {
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current);
+    }
+
+    setToast({ type, title, message });
+
+    toastTimer.current = setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  }, []);
+
+  const closeToast = () => {
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current);
+    }
+
+    setToast(null);
+  };
+
   useEffect(() => {
-    const style = document.createElement("style");
-
-    style.innerHTML = `
-      .swal2-container {
-        z-index: 999999 !important;
-      }
-
-      .swal2-popup {
-        z-index: 999999 !important;
-      }
-    `;
-
-    document.head.appendChild(style);
-
     return () => {
-      document.head.removeChild(style);
+      if (toastTimer.current) {
+        clearTimeout(toastTimer.current);
+      }
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      flowId.current += 1;
     };
   }, []);
+
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
+
+  const clearError = (field) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+
+      const updated = { ...prev };
+      delete updated[field];
+
+      return updated;
+    });
+  };
+
+  const setFieldValue = (field, setter) => (value) => {
+    if (requestLock.current || verifyLock.current || completed.current) return;
+    setter(value);
+    clearError(field);
+  };
+
+  const getApiErrorMessage = (error, fallback) => {
+    return (
+      error?.data?.message ||
+      error?.data?.errors?.email?.[0] ||
+      error?.data?.errors?.password?.[0] ||
+      error?.data?.errors?.otp?.[0] ||
+      error?.message ||
+      fallback
+    );
+  };
+
+  // ========================================
+  // RESET FORM
+  // ========================================
+
+  const resetForm = () => {
+    flowId.current += 1;
+    requestLock.current = false;
+    completed.current = false;
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setMode("login");
+    setStep(1);
+
+    setFirstName("");
+    setLastName("");
+    setEmail("");
+
+    setPassword("");
+    setConfirmedPassword("");
+
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+
+    setAgreed(false);
+    setindustry_professional("");
+
+    setOtp(["", "", "", ""]);
+    setOtpError("");
+
+    setErrors({});
+    setToast(null);
+
+    setShowTerms(false);
+    setShowPrivacy(false);
+    setShowDisclaimer(false);
+
+    setIsVerifying(false);
+    setIsResending(false);
+    setRegistrationComplete(false);
+    resendAvailableAt.current = 0;
+    setResendSeconds(0);
+
+    verifyLock.current = false;
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      resetForm();
+    }
+  }, [isOpen]);
+
+  // ========================================
+  // SWITCH LOGIN / REGISTER
+  // ========================================
+
+  const switchMode = (nextMode) => {
+    if (requestLock.current || verifyLock.current || completed.current) return;
+    setMode(nextMode);
+    setStep(1);
+
+    setErrors({});
+    setOtp(["", "", "", ""]);
+    setOtpError("");
+
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+
+    verifyLock.current = false;
+
+    if (nextMode === "login") {
+      setPassword("");
+      setConfirmedPassword("");
+      setAgreed(false);
+    } else {
+      setPassword("");
+      setConfirmedPassword("");
+    }
+  };
+
+  // ========================================
+  // LOGIN VALIDATION
+  // ========================================
+
+  const validateLogin = () => {
+    const newErrors = {};
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email.trim()) {
+      newErrors.email = "Please enter your email ID";
+    } else if (!emailRegex.test(email.trim())) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!password) {
+      newErrors.password = "Please enter your password";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // ========================================
+  // REGISTER VALIDATION
+  // ========================================
+
+  const validateRegister = () => {
+    const newErrors = {};
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const nameRegex = /^[A-Za-z\s]{2,50}$/;
+
+    if (!firstName.trim()) {
+      newErrors.firstName = "Please enter your first name";
+    } else if (!nameRegex.test(firstName.trim())) {
+      newErrors.firstName =
+        "First name should contain only letters (minimum 2 characters)";
+    }
+
+    if (
+      lastName.trim() &&
+      !/^[A-Za-z\s]{1,50}$/.test(lastName.trim())
+    ) {
+      newErrors.lastName =
+        "Last name should contain only letters";
+    }
+
+    if (!email.trim()) {
+      newErrors.email = "Please enter your email ID";
+    } else if (!emailRegex.test(email.trim())) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!password) {
+      newErrors.password = "Please enter your password";
+    } else if (password.length < 8) {
+      newErrors.password =
+        "Password must be at least 8 characters long";
+    }
+
+    if (!confirmedPassword) {
+      newErrors.confirmedPassword =
+        "Please confirm your password";
+    } else if (password !== confirmedPassword) {
+      newErrors.confirmedPassword =
+        "Password and confirm password do not match";
+    }
+
+    if (!industry_professional) {
+      newErrors.industry_professional =
+        "Please select whether you are an industry professional";
+    }
+
+    if (!agreed) {
+      newErrors.agreed =
+        "Please accept the Terms & Conditions";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // ========================================
+  // LOGIN API
+  // ========================================
+
+  const handleLogin = async () => {
+    if (requestLock.current || verifyLock.current || completed.current || !validateLogin()) return;
+    requestLock.current = true;
+    const currentFlow = flowId.current;
+
+    try {
+      const res = await login({
+        email: email.trim(),
+        password,
+      }).unwrap();
+
+      if (currentFlow !== flowId.current) return;
+      assertLoginApproved(res);
+      assertApiSuccess(res, "Login failed.");
+
+      // OTP challenge is not an authenticated session, even if the
+      // challenge response contains a temporary token.
+      if (isOtpRequired(res)) {
+        setOtp(["", "", "", ""]);
+        setOtpError("");
+        startResendCooldown();
+        setStep(2);
+        showToast("success", "OTP Sent!", res?.message ||
+          res?.data?.message || "Please check your email for the OTP.");
+        setTimeout(() => otpRefs[0].current?.focus(), 200);
+        return;
+      }
+
+      // Only a final, successful login response can create a session.
+      const credentials = buildCredentials(res, email);
+      completed.current = true;
+      dispatch(setCredentials(credentials));
+      setPassword("");
+      showToast("success", "Login Successful!", credentials.message);
+      closeTimer.current = setTimeout(() => {
+        if (currentFlow === flowId.current) onClose();
+      }, 1200);
+    } catch (error) {
+      if (currentFlow !== flowId.current) return;
+      const emailError = error?.data?.errors?.email?.[0];
+      const passwordError = error?.data?.errors?.password?.[0];
+
+      if (emailError) {
+        setErrors((prev) => ({
+          ...prev,
+          email: emailError,
+        }));
+      } else if (passwordError) {
+        setErrors((prev) => ({
+          ...prev,
+          password: passwordError,
+        }));
+      } else {
+        showToast(
+          "error",
+          "Login Failed",
+          getApiErrorMessage(
+            error,
+            "Invalid email or password."
+          )
+        );
+      }
+    } finally {
+      if (currentFlow === flowId.current) requestLock.current = false;
+    }
+  };
+
+  // ========================================
+  // REGISTER: SEND OTP
+  // ========================================
+
+  const handleContinue = async () => {
+    if (requestLock.current || verifyLock.current || completed.current || !validateRegister()) return;
+    requestLock.current = true;
+    const currentFlow = flowId.current;
+
+    try {
+      const res = await sendOtp({
+        email: email.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        industry_professional,
+      }).unwrap();
+
+      if (currentFlow !== flowId.current) return;
+      assertApiSuccess(res, "Failed to send OTP.");
+      // Email stays in component state. No Redux authentication writes.
+
+      setOtp(["", "", "", ""]);
+      setOtpError("");
+
+      startResendCooldown();
+      setStep(2);
+
+      showToast(
+        "success",
+        "OTP Sent!",
+        res?.message ||
+        res?.data?.message ||
+        "Please check your email for the OTP."
+      );
+
+      setTimeout(() => {
+        otpRefs[0].current?.focus();
+      }, 200);
+    } catch (error) {
+      if (currentFlow !== flowId.current) return;
+      const emailError = error?.data?.errors?.email?.[0];
+
+      if (emailError) {
+        setErrors((prev) => ({
+          ...prev,
+          email: emailError,
+        }));
+      } else {
+        showToast(
+          "error",
+          "Failed to Send OTP",
+          getApiErrorMessage(
+            error,
+            "Please check your email address."
+          )
+        );
+      }
+    } finally {
+      if (currentFlow === flowId.current) requestLock.current = false;
+    }
+  };
+
+  // ========================================
+  // RESEND OTP (reuse existing API mutations)
+  // ========================================
+
+  const handleResendOtp = async () => {
+    if (!isOpen || step !== 2 || requestLock.current || verifyLock.current ||
+      completed.current || Date.now() < resendAvailableAt.current) return;
+
+    requestLock.current = true;
+    const currentFlow = flowId.current;
+    setIsResending(true);
+    setOtp(["", "", "", ""]);
+    setOtpError("");
+
+    try {
+      const res = mode === "register"
+        ? await sendOtp({
+          email: email.trim(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          industry_professional,
+        }).unwrap()
+        : await login({ email: email.trim(), password }).unwrap();
+
+      if (currentFlow !== flowId.current) return;
+      if (mode === "login") assertLoginApproved(res);
+      assertApiSuccess(res, "Failed to resend OTP.");
+      // Login resend must request a fresh OTP challenge, never create a session.
+      if (mode === "login" && !isOtpRequired(res)) {
+        throw new Error("A new OTP was not confirmed. Please go back and log in again.");
+      }
+
+      startResendCooldown();
+      showToast("success", "OTP Resent!", res?.message || res?.data?.message ||
+        "A new OTP has been sent to your email.");
+      setTimeout(() => {
+        if (currentFlow === flowId.current) otpRefs[0].current?.focus();
+      }, 200);
+    } catch (error) {
+      if (currentFlow !== flowId.current) return;
+      showToast("error", "Failed to Resend OTP", getApiErrorMessage(error,
+        "Unable to resend OTP. Please try again."));
+    } finally {
+      if (currentFlow === flowId.current) {
+        requestLock.current = false;
+        setIsResending(false);
+      }
+    }
+  };
+
+  // ========================================
+  // VERIFY OTP
+  // ========================================
 
   const handleVerifyOtp = useCallback(async () => {
     const otpCode = otp.join("");
 
-    if (otpCode.length !== 4) {
-      Swal.fire("Error", "Please enter complete OTP", "error");
+    if (!/^\d{4}$/.test(otpCode)) {
+      setOtpError("Please enter complete 4-digit OTP");
       return;
     }
 
-    if (isVerifying) return;
+    if (!isOpen || step !== 2 || verifyLock.current || requestLock.current || completed.current) return;
 
+    const currentFlow = flowId.current;
+    verifyLock.current = true;
     setIsVerifying(true);
+    setOtpError("");
 
     try {
-      const res = await verifyOtp({
-        email,
+      // ====================================
+      // REGISTER OTP FLOW
+      // ====================================
+
+      if (mode === "register") {
+        // STEP 1: VERIFY OTP
+
+        const verificationResponse = await verifyOtp({
+          email: email.trim(),
+          otp: otpCode,
+          firstName,
+          lastName,
+          industry_professional,
+        }).unwrap();
+
+        if (currentFlow !== flowId.current) return;
+        assertApiSuccess(verificationResponse, "OTP verification failed.");
+
+        // STEP 2: OTP VERIFIED
+        // NOW CALL SIGNUP API
+
+        const signupResponse = await signup({
+          email: email.trim(),
+          password,
+          confirmed_password: confirmedPassword,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          industry_professional,
+        }).unwrap();
+
+        if (currentFlow !== flowId.current) return;
+        assertApiSuccess(signupResponse, "Registration failed.");
+
+        // IMPORTANT:
+        // Do not call setCredentials here.
+        // Do not automatically login after registration.
+
+        // STEP 3: REGISTRATION SUCCESS. Pending approval is not an error.
+        // Show green confirmation and close the modal. No Redux auth writes.
+        completed.current = true;
+        setRegistrationComplete(true);
+        setPassword("");
+        setConfirmedPassword("");
+        setOtp(["", "", "", ""]);
+        setOtpError("");
+        setErrors({});
+
+        showToast(
+          "success",
+          "Registration Successful!",
+          signupResponse?.message || signupResponse?.data?.message ||
+          "Your account has been created successfully. Please login after approval."
+        );
+
+        // Keep the confirmation visible briefly even if the parent unmounts us.
+        closeTimer.current = setTimeout(() => {
+          if (currentFlow === flowId.current) onClose();
+        }, 2000);
+
+        return;
+      }
+
+      // ====================================
+      // LOGIN OTP FLOW
+      // ====================================
+
+      const verifyResponse = await verifyOtp({
+        email: email.trim(),
         otp: otpCode,
-        firstName,
-        lastName,
-        industry_professional, 
       }).unwrap();
 
-      dispatch(
-        setCredentials({
-          token: res.access_token,
-          email: res.data.user?.email || email,
-          firstName: res.data.user?.firstName || firstName,
-          lastName: res.data.user?.lastName || lastName,
-          subscription: res.data.subscription,
-          status: res.status,
-          message: res.message,
-        })
-      );
-
-      Swal.fire({
-        icon: "success",
-        title: res.message,
-      }).then(() => {
-        onClose();
-      });
+      if (currentFlow !== flowId.current) return;
+      // Do not reuse a token from the original login challenge.
+      // This OTP response itself must contain the final access token.
+      const credentials = buildCredentials(verifyResponse, email);
+      if (isOtpRequired(verifyResponse)) {
+        throw new Error("Login verification is not complete.");
+      }
+      completed.current = true;
+      dispatch(setCredentials(credentials));
+      setOtp(["", "", "", ""]);
+      setPassword("");
+      showToast("success", "Login Successful!", credentials.message);
+      closeTimer.current = setTimeout(() => {
+        if (currentFlow === flowId.current) onClose();
+      }, 1200);
     } catch (error) {
-      Swal.fire(
-        "Failed",
-        error?.data?.message || "Invalid OTP",
-        "error"
-      );
+      if (currentFlow !== flowId.current) return;
+      // Prevent an automatic retry of the same failed/consumed OTP.
+      setOtp(["", "", "", ""]);
+      const otpApiError =
+        error?.data?.errors?.otp?.[0] ||
+        error?.data?.errors?.code?.[0];
+
+      if (otpApiError) {
+        setOtpError(otpApiError);
+      } else {
+        showToast(
+          "error",
+          mode === "register"
+            ? "Registration Failed"
+            : "Login Verification Failed",
+          getApiErrorMessage(
+            error,
+            "OTP verification failed. Please try again."
+          )
+        );
+      }
     } finally {
-      setIsVerifying(false);
+      if (currentFlow === flowId.current) {
+        verifyLock.current = false;
+        setIsVerifying(false);
+      }
     }
   }, [
     otp,
     email,
+    mode,
     firstName,
     lastName,
-    industry_professional, // ✅ dependency
-    isVerifying,
+    password,
+    confirmedPassword,
+    industry_professional,
     verifyOtp,
+    signup,
     dispatch,
     onClose,
+    showToast,
+    isOpen,
+    step,
   ]);
 
-  // =========================
-  // AUTO VERIFY OTP
-  // =========================
+  // ========================================
+  // OTP AUTO VERIFY
+  // ========================================
+
   useEffect(() => {
-    if (!isOpen) return;
-    if (step !== 2) return;
+    if (!isOpen || step !== 2) return;
 
-    const otpCode = otp.join("");
-
-    if (otpCode.length === 4) {
+    if (otp.every((digit) => digit !== "")) {
       handleVerifyOtp();
     }
   }, [otp, step, isOpen, handleVerifyOtp]);
 
-  // =========================
-  // RESET ON CLOSE
-  // =========================
-  useEffect(() => {
-    if (!isOpen) {
-      setStep(1);
-      setFirstName("");
-      setLastName("");
-      setEmail("");
-      setAgreed(false);
-      setOtp(["", "", "", ""]);
-      setindustry_professional("");
-      setShowTerms(false);
-      setShowPrivacy(false);
-      setShowDisclaimer(false);
-    }
-  }, [isOpen]);
-
-  // =========================
+  // ========================================
   // OTP CHANGE
-  // =========================
+  // ========================================
+
   const handleOtpChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
+    if (requestLock.current || verifyLock.current || completed.current || !/^\d*$/.test(value)) return;
 
-    const newOtp = [...otp];
-    newOtp[index] = value.slice(-1);
+    const updated = [...otp];
 
-    setOtp(newOtp);
+    updated[index] = value.slice(-1);
+
+    setOtp(updated);
+    setOtpError("");
 
     if (value && index < 3) {
       otpRefs[index + 1].current?.focus();
     }
   };
 
-  // =========================
+  // ========================================
   // OTP KEYDOWN
-  // =========================
+  // ========================================
+
   const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+    if (
+      e.key === "Backspace" &&
+      !otp[index] &&
+      index > 0
+    ) {
       otpRefs[index - 1].current?.focus();
     }
   };
 
-  // =========================
+  // ========================================
   // OTP PASTE
-  // =========================
+  // ========================================
+
   const handleOtpPaste = (e) => {
     e.preventDefault();
+    if (requestLock.current || verifyLock.current || completed.current) return;
 
-    const pastedData = e.clipboardData.getData("text");
-    const otpDigits = pastedData.replace(/\D/g, "").slice(0, 4);
+    const digits = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 4);
 
-    if (!otpDigits.length) return;
+    if (!digits.length) return;
 
-    const newOtp = [...otp];
+    const updated = [...otp];
 
-    for (let i = 0; i < otpDigits.length && i < 4; i++) {
-      newOtp[i] = otpDigits[i];
+    for (let i = 0; i < digits.length; i++) {
+      updated[i] = digits[i];
     }
 
-    setOtp(newOtp);
+    setOtp(updated);
+    setOtpError("");
 
-    const nextEmptyIndex = newOtp.findIndex((digit) => digit === "");
+    const nextEmpty = updated.findIndex(
+      (digit) => digit === ""
+    );
 
-    if (nextEmptyIndex !== -1) {
-      otpRefs[nextEmptyIndex].current?.focus();
-    } else {
-      otpRefs[3].current?.focus();
-    }
+    otpRefs[
+      nextEmpty !== -1 ? nextEmpty : 3
+    ].current?.focus();
   };
 
-  // =========================
-  // SEND OTP
-  // =========================
-  const handleContinue = async () => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const nameRegex = /^[A-Za-z\s]{2,50}$/;
+  // ========================================
+  // CHANGE EMAIL / BACK
+  // ========================================
 
-    if (!firstName.trim()) {
-      Swal.fire("Error", "Please enter your first name", "error");
-      return;
-    }
+  const handleBackFromOtp = () => {
+    if (verifyLock.current || requestLock.current || completed.current) return;
+    setStep(1);
+    setOtp(["", "", "", ""]);
+    setOtpError("");
 
-    if (!nameRegex.test(firstName.trim())) {
-      Swal.fire(
-        "Error",
-        "First name should contain only letters (min 2)",
-        "error"
-      );
-      return;
-    }
-
-    if (!lastName.trim()) {
-      Swal.fire("Error", "Please enter your last name", "error");
-      return;
-    }
-
-    if (!nameRegex.test(lastName.trim())) {
-      Swal.fire(
-        "Error",
-        "Last name should contain only letters (min 2)",
-        "error"
-      );
-      return;
-    }
-
-    if (!email) {
-      Swal.fire("Error", "Please enter your email ID", "error");
-      return;
-    }
-
-    if (!emailRegex.test(email)) {
-      Swal.fire("Error", "Please enter a valid email address", "error");
-      return;
-    }
-
-    if (!industry_professional) {
-      Swal.fire(
-        "Error",
-        "Please select whether you are an industry professional",
-        "error"
-      );
-      return;
-    }
-
-    if (!agreed) {
-      Swal.fire("Error", "Please accept terms & conditions", "error");
-      return;
-    }
-
-    try {
-      const res = await sendOtp({
-        email,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        industry_professional, // ✅ "yes" / "no" bhej rahe hain
-      }).unwrap();
-
-      dispatch(setAuthEmail(res.email));
-
-      Swal.fire({
-        icon: "success",
-        title: "OTP Sent!",
-        text: "Please check your email for the OTP.",
-        confirmButtonText: "OK",
-      });
-
-      setStep(2);
-    } catch (error) {
-      Swal.fire(
-        "Failed",
-        error?.data?.message || "Please Check Your Email Address",
-        "error"
-      );
-    }
   };
 
-  // =========================
-  // EARLY RETURN
-  // =========================
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  // ========================================
+  // LEGAL POPUPS
+  // ========================================
+
+  const openLegal = (type) => (e) => {
+    e.preventDefault();
+
+    setShowDisclaimer(type === "disclaimer");
+    setShowTerms(type === "terms");
+    setShowPrivacy(type === "privacy");
+  };
+
   if (!isOpen) return null;
 
-  const verifying = isVerifyingOtp || isVerifying;
+  const verifying =
+    isVerifyingOtp || isVerifying || isSigningUp;
+  const otpBusy = verifying || isResending || completed.current;
+
+  const linkClass =
+    "cursor-pointer font-medium text-[#2A57C4] hover:underline";
+
+  // ========================================
+  // UI
+  // ========================================
 
   return (
     <>
-      {/* =========================
-          LOGIN MODAL
-      ========================= */}
-      <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-        <div className="relative flex max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <ToastContainer
+        toast={toast}
+        onClose={closeToast}
+      />
+
+      {/* MAIN MODAL */}
+
+      <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4">
+        <div
+          className={`relative flex max-h-[calc(100dvh-1.5rem)]
+    w-full ${mode === "register" && step === 1
+              ? "max-w-6xl"
+              : "max-w-4xl"
+            }
+    overflow-hidden rounded-3xl bg-white shadow-2xl
+    sm:max-h-[calc(100dvh-2rem)]`}
+        >
+
           {/* LEFT IMAGE PANEL */}
+
           <div className="relative hidden w-1/2 md:block">
             <img
               src="/arbutus-web/assets/Home/login.png"
               alt="Business meeting"
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
+
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f2a6b]/90 via-[#0f2a6b]/30 to-transparent" />
+
             <div className="absolute inset-x-0 bottom-0 p-8 text-white">
               <h3 className="mb-2 text-2xl font-semibold leading-snug">
                 Smarter alternative investment insights
               </h3>
+
               <p className="max-w-sm text-sm leading-6 text-white/80">
-                Sign in to unlock freemium features and explore AltDB's
-                data, tools and research.
+                Sign in to unlock freemium features and explore AltDB&apos;s data,
+                tools and research.
               </p>
             </div>
           </div>
 
+          {/* CLOSE BUTTON */}
+
+          <button
+            type="button"
+            onClick={handleClose}
+            className="absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-500 transition hover:bg-gray-100 hover:text-black"
+            aria-label="Close"
+          >
+            <X size={20} />
+          </button>
+
           {/* RIGHT FORM PANEL */}
-          <div className="relative flex w-full flex-col justify-center overflow-y-auto p-6 sm:p-8 md:w-1/2 md:p-10">
-            {/* CLOSE BUTTON */}
-            <button
-              type="button"
-              onClick={onClose}
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-black"
-              aria-label="Close"
-            >
-              <X size={20} />
-            </button>
 
-            {/* STEP INDICATOR */}
-            <div className="mb-6 flex items-center gap-2" aria-hidden="true">
-              <span className="h-1.5 w-10 rounded-full bg-[#2A57C4]" />
-              <span
-                className={`h-1.5 w-10 rounded-full transition ${
-                  step === 2 ? "bg-[#2A57C4]" : "bg-gray-200"
-                }`}
-              />
-              <span className="ml-2 text-xs text-gray-500">
-                Step {step} of 2
-              </span>
-            </div>
+          <div className="flex min-h-0 w-full flex-col overflow-y-auto md:w-1/2">
+            <div className="my-auto w-full px-5 py-5 sm:px-8 sm:py-6">
 
-            {/* =========================
-                STEP 1
-            ========================= */}
-            {step === 1 && (
-              <>
-                <h2 className="mb-1 pr-8 text-2xl font-semibold text-gray-900">
-                  Get access to freemium features
-                </h2>
-                <p className="mb-6 text-sm text-gray-500">
-                  Share a few details and we'll send a one-time code to your
-                  email.
-                </p>
+              {/* ================================= */}
+              {/* LOGIN FORM */}
+              {/* ================================= */}
 
-                {/* FIRST NAME + LAST NAME */}
-                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label="First name" required>
-                    <input
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="Enter first name"
-                      className={inputBase}
-                    />
-                  </Field>
-
-                  <Field label="Last name">
-                    <input
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Enter last name"
-                      className={inputBase}
-                    />
-                  </Field>
-                </div>
-
-                {/* EMAIL */}
-                <div className="mb-4">
-                  <Field label="Email ID" required>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className={inputBase}
-                    />
-                  </Field>
-                </div>
-
-                {/* ARE YOU AN INDUSTRY PROFESSIONAL? */}
-                <div className="mb-5">
-                  <Field
-                    label="Are you an industry professional?"
-                    required
-                  >
-                    <select
-                      value={industry_professional}
-                      onChange={(e) =>
-                        setindustry_professional(e.target.value)
-                      }
-                      className={`${inputBase} cursor-pointer appearance-none pr-10 ${
-                        industry_professional ? "" : "text-gray-400"
-                      }`}
-                    >
-                      <option value="">Select an option</option>
-                      <option value="yes">Yes</option>
-                      <option value="no">No</option>
-                    </select>
-                    <ChevronDown
-                      size={18}
-                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                  </Field>
-                </div>
-
-                {/* AGREEMENT */}
-                <label className="mb-5 flex cursor-pointer items-start gap-2.5 rounded-xl bg-gray-50 p-3">
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#2A57C4]"
-                  />
-                  <span className="text-xs leading-5 text-gray-600">
-                    I have read and agree to the AltDB{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowTerms(false);
-                        setShowPrivacy(false);
-                        setShowDisclaimer(true);
-                      }}
-                      className="cursor-pointer font-medium text-[#2A57C4] hover:underline"
-                    >
-                      Disclaimer
-                    </button>
-                    ,{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowPrivacy(false);
-                        setShowDisclaimer(false);
-                        setShowTerms(true);
-                      }}
-                      className="cursor-pointer font-medium text-[#2A57C4] hover:underline"
-                    >
-                      Terms of Use
-                    </button>{" "}
-                    &amp;{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowTerms(false);
-                        setShowDisclaimer(false);
-                        setShowPrivacy(true);
-                      }}
-                      className="cursor-pointer font-medium text-[#2A57C4] hover:underline"
-                    >
-                      Privacy Policy
-                    </button>
-                    .
-                  </span>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleContinue}
-                  disabled={isSendingOtp}
-                  className={primaryBtn}
-                >
-                  {isSendingOtp ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin" />
-                      Sending OTP...
-                    </>
-                  ) : (
-                    "Continue"
-                  )}
-                </button>
-              </>
-            )}
-
-            {/* =========================
-                STEP 2
-            ========================= */}
-            {step === 2 && (
-              <>
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2A57C4]/10 text-[#2A57C4]">
-                  <ShieldCheck size={28} />
-                </div>
-
-                <h2 className="mb-1 pr-8 text-2xl font-semibold text-gray-900">
-                  Verify your email
-                </h2>
-
-                <p className="mb-7 text-sm text-gray-500">
-                  We've sent a 4-digit OTP to{" "}
-                  <strong className="break-all font-semibold text-gray-800">
-                    {email}
-                  </strong>
-                </p>
-
-                <div className="mb-6">
-                  <label className={`${labelBase} text-center`}>
-                    Enter OTP<span className="ml-0.5 text-red-500">*</span>
-                  </label>
-
-                  <div
-                    className="flex justify-center gap-3"
-                    onPaste={handleOtpPaste}
-                  >
-                    {otp.map((digit, index) => (
-                      <input
-                        key={index}
-                        ref={otpRefs[index]}
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={1}
-                        value={digit}
-                        onChange={(e) =>
-                          handleOtpChange(index, e.target.value)
-                        }
-                        onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        className={`h-14 w-14 rounded-xl border-2 text-center text-2xl font-semibold text-gray-900 outline-none transition focus:border-[#2A57C4] focus:ring-4 focus:ring-[#2A57C4]/15 sm:h-16 sm:w-16 ${
-                          digit
-                            ? "border-[#2A57C4] bg-[#2A57C4]/5"
-                            : "border-gray-300 bg-gray-50/60"
-                        }`}
-                      />
-                    ))}
+              {mode === "login" && step === 1 && (
+                <>
+                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2A57C4]/10 text-[#2A57C4]">
+                    <UserRound size={27} />
                   </div>
 
-                  <p className="mt-3 text-center text-xs text-gray-500">
-                    You can copy and paste the OTP directly
+                  <h2 className="mb-1 pr-8 text-2xl font-semibold text-gray-900">
+                    Welcome Back!
+                  </h2>
+
+                  <p className="mb-7 text-sm text-gray-500">
+                    Login to your account and explore AltDB&apos;s data,
+                    tools and research.
                   </p>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={handleVerifyOtp}
-                  disabled={verifying}
-                  className={`${primaryBtn} mb-4`}
-                >
-                  {verifying ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Verify OTP"
-                  )}
-                </button>
+                  {/* EMAIL */}
 
-                <div className="text-center">
+                  <div className="mb-4">
+                    <Field
+                      label="Email ID"
+                      required
+                      error={errors.email}
+                    >
+                      <div className="relative">
+                        <Mail
+                          size={17}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) =>
+                            setFieldValue(
+                              "email",
+                              setEmail
+                            )(e.target.value)
+                          }
+                          placeholder="you@company.com"
+                          className={getInputClass(
+                            errors.email,
+                            "pl-10"
+                          )}
+                        />
+                      </div>
+                    </Field>
+                  </div>
+
+                  {/* PASSWORD */}
+
+                  <div className="mb-5">
+                    <Field
+                      label="Password"
+                      required
+                      error={errors.password}
+                    >
+                      <div className="relative">
+                        <Lock
+                          size={17}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={(e) =>
+                            setFieldValue(
+                              "password",
+                              setPassword
+                            )(e.target.value)
+                          }
+                          placeholder="Enter your password"
+                          className={getInputClass(
+                            errors.password,
+                            "pl-10 pr-11"
+                          )}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowPassword(!showPassword)
+                          }
+                          className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400 hover:text-gray-700"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={18} />
+                          ) : (
+                            <Eye size={18} />
+                          )}
+                        </button>
+                      </div>
+                    </Field>
+                  </div>
+
+                  {/* LOGIN BUTTON */}
+
                   <button
                     type="button"
-                    onClick={() => {
-                      setStep(1);
-                      setOtp(["", "", "", ""]);
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[#2A57C4] hover:underline"
+                    onClick={handleLogin}
+                    disabled={isLoggingIn || completed.current}
+                    className={`${primaryBtn} mb-5`}
                   >
-                    <ArrowLeft size={16} />
-                    Change email
+                    {isLoggingIn ? (
+                      <>
+                        <Loader2
+                          size={18}
+                          className="animate-spin"
+                        />
+                        Logging in...
+                      </>
+                    ) : (
+                      "Login"
+                    )}
+                  </button>
+
+                  {/* CREATE ACCOUNT */}
+
+                  <div className="border-t border-gray-100 pt-5 text-center">
+                    <p className="text-sm text-gray-500">
+                      Don&apos;t have an account?{" "}
+                      <button
+                        type="button"
+                        onClick={() => switchMode("register")}
+                        className={linkClass}
+                      >
+                        Create Account
+                      </button>
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* ================================= */}
+              {/* REGISTER FORM */}
+              {/* ================================= */}
+
+              {mode === "register" && step === 1 && (
+                <>
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="h-1.5 w-10 rounded-full bg-[#2A57C4]" />
+
+                    <span className="h-1.5 w-10 rounded-full bg-gray-200" />
+
+                    <span className="ml-2 text-xs text-gray-500">
+                      Step 1 of 2
+                    </span>
+                  </div>
+
+                  <h2 className="mb-1 pr-8 text-xl font-semibold text-gray-900 sm:text-2xl">
+                    Get access to freemium features
+                  </h2>
+
+                  <p className="mb-4 text-sm text-gray-500">
+                    Share a few details and we&apos;ll send a one-time code to your
+                    email.
+                  </p>
+
+                  {/* FIRST NAME + LAST NAME */}
+
+                  <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field
+                      label="First name"
+                      required
+                      error={errors.firstName}
+                    >
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={(e) =>
+                          setFieldValue(
+                            "firstName",
+                            setFirstName
+                          )(e.target.value)
+                        }
+                        placeholder="Enter first name"
+                        className={getInputClass(
+                          errors.firstName
+                        )}
+                      />
+                    </Field>
+
+                    <Field
+                      label="Last name"
+                      error={errors.lastName}
+                    >
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={(e) =>
+                          setFieldValue(
+                            "lastName",
+                            setLastName
+                          )(e.target.value)
+                        }
+                        placeholder="Enter last name"
+                        className={getInputClass(
+                          errors.lastName
+                        )}
+                      />
+                    </Field>
+                  </div>
+
+                  {/* EMAIL */}
+
+                  <div className="mb-3">
+                    <Field
+                      label="Email ID"
+                      required
+                      error={errors.email}
+                    >
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) =>
+                          setFieldValue(
+                            "email",
+                            setEmail
+                          )(e.target.value)
+                        }
+                        placeholder="you@company.com"
+                        className={getInputClass(
+                          errors.email
+                        )}
+                      />
+                    </Field>
+                  </div>
+
+                  {/* PASSWORD */}
+
+                  <div className="mb-3 space-y-3">
+                    <Field
+                      label="Password"
+                      required
+                      error={errors.password}
+                    >
+                      <PasswordInput
+                        value={password}
+                        onChange={(value) => {
+                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          setPassword(value);
+                          clearError("password");
+
+                          if (confirmedPassword) {
+                            clearError("confirmedPassword");
+                          }
+                        }}
+                        placeholder="Enter password"
+                        show={showPassword}
+                        onToggle={() =>
+                          setShowPassword(!showPassword)
+                        }
+                        error={errors.password}
+                      />
+                    </Field>
+
+                    <Field
+                      label="Confirm Password"
+                      required
+                      error={errors.confirmedPassword}
+                    >
+                      <PasswordInput
+                        value={confirmedPassword}
+                        onChange={(value) => {
+                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          setConfirmedPassword(value);
+                          clearError("confirmedPassword");
+                        }}
+                        placeholder="Confirm password"
+                        show={showConfirmPassword}
+                        onToggle={() =>
+                          setShowConfirmPassword(
+                            !showConfirmPassword
+                          )
+                        }
+                        error={errors.confirmedPassword}
+                      />
+                    </Field>
+                  </div>
+
+                  {/* INDUSTRY PROFESSIONAL */}
+
+                  <div className="mb-3">
+                    <Field
+                      label="Are you an industry professional?"
+                      required
+                      error={errors.industry_professional}
+                    >
+                      <CustomSelect
+                        value={industry_professional}
+                        onChange={(value) =>
+                          setFieldValue(
+                            "industry_professional",
+                            setindustry_professional
+                          )(value)
+                        }
+                        options={industryOptions}
+                        placeholder="Select an option"
+                        ariaLabel="Are you an industry professional?"
+                        error={errors.industry_professional}
+                      />
+                    </Field>
+                  </div>
+
+                  {/* TERMS AND CONDITIONS */}
+
+                  <div className="mb-4">
+                    <label
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition ${errors.agreed
+                          ? "border border-red-300 bg-red-50"
+                          : "bg-gray-50"
+                        }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={agreed}
+                        onChange={(e) => {
+                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          setAgreed(e.target.checked);
+                          clearError("agreed");
+                        }}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#2A57C4]"
+                      />
+
+                      <span className="text-xs leading-5 text-gray-600">
+                        I have read and agree to the AltDB{" "}
+
+                        <button
+                          type="button"
+                          onClick={openLegal("disclaimer")}
+                          className={linkClass}
+                        >
+                          Disclaimer
+                        </button>
+
+                        ,{" "}
+
+                        <button
+                          type="button"
+                          onClick={openLegal("terms")}
+                          className={linkClass}
+                        >
+                          Terms of Use
+                        </button>{" "}
+
+                        &amp;{" "}
+
+                        <button
+                          type="button"
+                          onClick={openLegal("privacy")}
+                          className={linkClass}
+                        >
+                          Privacy Policy
+                        </button>
+                        .
+                      </span>
+                    </label>
+
+                    {errors.agreed && (
+                      <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-600">
+                        <AlertCircle
+                          size={13}
+                          className="shrink-0"
+                        />
+                        {errors.agreed}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* CONTINUE */}
+
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    disabled={isSendingOtp || isSigningUp}
+                    className={primaryBtn}
+                  >
+                    {isSendingOtp ? (
+                      <>
+                        <Loader2
+                          size={18}
+                          className="animate-spin"
+                        />
+                        Sending OTP...
+                      </>
+                    ) : (
+                      "Continue"
+                    )}
+                  </button>
+
+                  {/* LOGIN LINK */}
+
+                  <div className="mt-5 border-t border-gray-100 pt-4 text-center">
+                    <p className="text-sm text-gray-500">
+                      Already have an account?{" "}
+                      <button
+                        type="button"
+                        onClick={() => switchMode("login")}
+                        className={linkClass}
+                      >
+                        Login
+                      </button>
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* ================================= */}
+              {/* OTP VERIFICATION */}
+              {/* ================================= */}
+
+              {registrationComplete && (
+                <div className="py-8 text-center" role="status">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+                    <CheckCircle2 size={34} />
+                  </div>
+                  <h2 className="mb-2 text-2xl font-semibold text-green-700">
+                    Registration Successful!
+                  </h2>
+                  <p className="mb-5 text-sm leading-6 text-gray-600">
+                    {toast?.message || "Your account has been created successfully."}
+                  </p>
+                  <button type="button" onClick={handleClose} className={primaryBtn}>
+                    Close
                   </button>
                 </div>
-              </>
-            )}
+              )}
+
+              {step === 2 && !registrationComplete && (
+                <>
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="h-1.5 w-10 rounded-full bg-[#2A57C4]" />
+
+                    <span className="h-1.5 w-10 rounded-full bg-[#2A57C4]" />
+
+                    <span className="ml-2 text-xs text-gray-500">
+                      Step 2 of 2
+                    </span>
+                  </div>
+
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2A57C4]/10 text-[#2A57C4]">
+                    <ShieldCheck size={28} />
+                  </div>
+
+                  <h2 className="mb-1 pr-8 text-2xl font-semibold text-gray-900">
+                    Verify your email
+                  </h2>
+
+                  <p className="mb-6 text-sm text-gray-500">
+                    We&apos;ve sent a 4-digit OTP to{" "}
+
+                    <strong className="break-all font-semibold text-gray-800">
+                      {email}
+                    </strong>
+                  </p>
+
+                  {/* OTP INPUTS */}
+
+                  <div className="mb-6">
+                    <label className={`${labelBase} text-center`}>
+                      Enter OTP
+                      <span className="ml-0.5 text-red-500">*</span>
+                    </label>
+
+                    <div
+                      className="flex justify-center gap-3"
+                      onPaste={handleOtpPaste}
+                    >
+                      {otp.map((digit, index) => (
+                        <input
+                          key={index}
+                          ref={otpRefs[index]}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={1}
+                          value={digit}
+                          disabled={otpBusy}
+                          onChange={(e) =>
+                            handleOtpChange(
+                              index,
+                              e.target.value
+                            )
+                          }
+                          onKeyDown={(e) =>
+                            handleOtpKeyDown(index, e)
+                          }
+                          className={`h-14 w-14 rounded-xl border-2 text-center text-2xl font-semibold text-gray-900 outline-none transition focus:ring-4 sm:h-16 sm:w-16 ${otpError
+                              ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/10"
+                              : digit
+                                ? "border-[#2A57C4] bg-[#2A57C4]/5 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                                : "border-gray-300 bg-gray-50/60 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                            }`}
+                        />
+                      ))}
+                    </div>
+
+                    {otpError && (
+                      <p className="mt-3 flex items-center justify-center gap-1 text-xs font-medium text-red-600">
+                        <AlertCircle size={13} />
+                        {otpError}
+                      </p>
+                    )}
+
+                    <p className="mt-3 text-center text-xs text-gray-500">
+                      You can copy and paste the OTP directly
+                    </p>
+                  </div>
+
+                  {/* VERIFY BUTTON */}
+
+                  <button
+                    type="button"
+                    onClick={handleVerifyOtp}
+                    disabled={otpBusy}
+                    className={`${primaryBtn} mb-4`}
+                  >
+                    {verifying ? (
+                      <>
+                        <Loader2
+                          size={18}
+                          className="animate-spin"
+                        />
+
+                        {mode === "register" && isSigningUp
+                          ? "Creating Account..."
+                          : "Verifying OTP..."}
+                      </>
+                    ) : (
+                      "Verify OTP"
+                    )}
+                  </button>
+
+                  {/* RESEND OTP */}
+                  <div className="mb-4 text-center text-sm text-gray-500">
+                    Didn&apos;t receive the OTP?{" "}
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={otpBusy || resendSeconds > 0}
+                      className={`${linkClass} inline-flex items-center gap-1 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline`}
+                    >
+                      {isResending ? (
+                        <><Loader2 size={14} className="animate-spin" /> Sending...</>
+                      ) : resendSeconds > 0 ? (
+                        `Resend OTP (${resendSeconds}s)`
+                      ) : (
+                        "Resend OTP"
+                      )}
+                    </button>
+                  </div>
+
+                  {/* BACK BUTTON */}
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      disabled={otpBusy}
+                      onClick={handleBackFromOtp}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[#2A57C4] hover:underline disabled:opacity-50"
+                    >
+                      <ArrowLeft size={16} />
+
+                      {mode === "login"
+                        ? "Back to Login"
+                        : "Change email"}
+                    </button>
+                  </div>
+                </>
+              )}
+
+            </div>
           </div>
         </div>
       </div>
 
-      {/* =========================
-          TERMS POPUP
-      ========================= */}
+      {/* ================================= */}
+      {/* TERMS POPUP */}
+      {/* ================================= */}
+
       {showTerms && (
-        <LegalPopup onClose={() => setShowTerms(false)} label="Close Terms">
+        <LegalPopup
+          onClose={() => setShowTerms(false)}
+          label="Close Terms"
+        >
           <TremsandCondition
             isOpen={true}
             onClose={() => setShowTerms(false)}
@@ -660,9 +1847,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
         </LegalPopup>
       )}
 
-      {/* =========================
-          PRIVACY POPUP
-      ========================= */}
+      {/* ================================= */}
+      {/* PRIVACY POPUP */}
+      {/* ================================= */}
+
       {showPrivacy && (
         <LegalPopup
           onClose={() => setShowPrivacy(false)}
@@ -675,9 +1863,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
         </LegalPopup>
       )}
 
-      {/* =========================
-          DISCLAIMER POPUP
-      ========================= */}
+      {/* ================================= */}
+      {/* DISCLAIMER POPUP */}
+      {/* ================================= */}
+
       {showDisclaimer && (
         <LegalPopup
           onClose={() => setShowDisclaimer(false)}
@@ -689,6 +1878,21 @@ const LoginAuth = ({ isOpen, onClose }) => {
           />
         </LegalPopup>
       )}
+
+      {/* TOAST ANIMATION */}
+
+      <style>{`
+        @keyframes toastIn {
+          from {
+            opacity: 0;
+            transform: translateX(25px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+      `}</style>
     </>
   );
 };
