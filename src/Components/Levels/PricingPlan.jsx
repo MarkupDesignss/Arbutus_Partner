@@ -344,7 +344,7 @@ export default function PricingPlan() {
         };
       }
 
-      if (index === 1) {
+      if (index === 1 || index === 2) {
         return {
           label: "Sign up",
           disabled: false,

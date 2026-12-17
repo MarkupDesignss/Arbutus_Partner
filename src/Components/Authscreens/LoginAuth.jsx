@@ -72,8 +72,8 @@ const ToastContainer = ({ toast, onClose }) => {
       >
         <div
           className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${isSuccess
-              ? "bg-green-100 text-green-600"
-              : "bg-red-100 text-red-600"
+            ? "bg-green-100 text-green-600"
+            : "bg-red-100 text-red-600"
             }`}
         >
           {isSuccess ? (
@@ -1564,8 +1564,8 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   <div className="mb-4">
                     <label
                       className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition ${errors.agreed
-                          ? "border border-red-300 bg-red-50"
-                          : "bg-gray-50"
+                        ? "border border-red-300 bg-red-50"
+                        : "bg-gray-50"
                         }`}
                     >
                       <input
@@ -1743,10 +1743,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
                             handleOtpKeyDown(index, e)
                           }
                           className={`h-14 w-14 rounded-xl border-2 text-center text-2xl font-semibold text-gray-900 outline-none transition focus:ring-4 sm:h-16 sm:w-16 ${otpError
-                              ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/10"
-                              : digit
-                                ? "border-[#2A57C4] bg-[#2A57C4]/5 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
-                                : "border-gray-300 bg-gray-50/60 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                            ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/10"
+                            : digit
+                              ? "border-[#2A57C4] bg-[#2A57C4]/5 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                              : "border-gray-300 bg-gray-50/60 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
                             }`}
                         />
                       ))}
