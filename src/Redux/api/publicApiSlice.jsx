@@ -1,9 +1,7 @@
-
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 export const publicApiSlice = createApi({
   reducerPath: "publicApi",
-
   baseQuery: fetchBaseQuery({
     baseUrl: import.meta.env.VITE_API_BASE_URL,
     prepareHeaders: (headers) => {
@@ -12,145 +10,42 @@ export const publicApiSlice = createApi({
       return headers;
     },
   }),
-
   endpoints: (builder) => ({
-    // GET USERS
-    getUsers: builder.query({
-      query: () => "/users",
-    }),
-
-    // GET BANNERS
-    getBanners: builder.query({
-      query: () => "/banners",
-    }),
-
-    // GET OUR VALUES
-    getOurValues: builder.query({
-      query: () => "/our-values",
-    }),
-
-    // GET WEB BANNERS
-    getWebBanners: builder.query({
-      query: () => "/web-pages",
-    }),
-
-    // GET FOOTER
-    getFooter: builder.query({
-      query: () => "/settings",
-    }),
-
-    // GET PRIVACY POLICY
-    getprivacyPolicy: builder.query({
-      query: () => "/pages/privacy_policy",
-    }),
-
-    // GET TERMS AND CONDITIONS
+    getUsers: builder.query({ query: () => "/users" }),
+    getBanners: builder.query({ query: () => "/banners" }),
+    getOurValues: builder.query({ query: () => "/our-values" }),
+    getWebBanners: builder.query({ query: () => "/web-pages" }),
+    getFooter: builder.query({ query: () => "/settings" }),
+    getprivacyPolicy: builder.query({ query: () => "/pages/privacy_policy" }),
     getTermsAndConditions: builder.query({
       query: () => "/pages/trems_and_condition",
     }),
-
-    getDisClamer: builder.query({
-      query: () => "/pages/disclaimer",
-    }),
-
-    // GET SUBSCRIBE PRICE
-    getSubscribePrice: builder.query({
-      query: () => "/subscriptions",
-    }),
-
-    // GET PAGE BY SLUG
-    getPage: builder.query({
-      query: (slug) => `/pages/${slug}`,
-    }),
-
-    // GET ASSET CLASSES
-    getAssetClasses: builder.query({
-      query: () => "/asset-classes",
-    }),
-
-    // GET CATEGORIES
-    getCategories: builder.query({
-      query: () => "/categories",
-    }),
-
-    // GET STRATEGIES
-    getStrategies: builder.query({
-      query: () => "/strategies",
-    }),
-
-    // GET TYPES
-    getTypes: builder.query({
-      query: () => "/types",
-    }),
-
-    // GET BLOGS
-    getBlog: builder.query({
-      query: () => "/blogs",
-    }),
-
-    // GET SPONSORS
-    getSponsers: builder.query({
-      query: () => "/sponsors-list",
-    }),
-
-    // GET FUNDS
-    getFund: builder.query({
-      query: () => "/funds",
-    }),
-
-    // GET HEADER
-    getHeader: builder.query({
-      query: () => "/header",
-    }),
-
-    // GET FUND GRAPH DATA
+    getDisClamer: builder.query({ query: () => "/pages/disclaimer" }),
+    getSubscribePrice: builder.query({ query: () => "/subscriptions" }),
+    getPage: builder.query({ query: (slug) => `/pages/${slug}` }),
+    getAssetClasses: builder.query({ query: () => "/asset-classes" }),
+    getCategories: builder.query({ query: () => "/categories" }),
+    getStrategies: builder.query({ query: () => "/strategies" }),
+    getTypes: builder.query({ query: () => "/types" }),
+    getBlog: builder.query({ query: () => "/blogs" }),
+    getSponsers: builder.query({ query: () => "/sponsors-list" }),
+    getFund: builder.query({ query: () => "/funds" }),
+    getHeader: builder.query({ query: () => "/header" }),
     getFundGraphData: builder.query({
       query: (id) => `/funds/${id}/graph-data`,
     }),
-
-    // FILTER FUNDS
     filterFunds: builder.query({
-      query: ({
-        asset_class_id,
-        category_id,
-        type_id,
-        strategy_id,
-      }) => ({
+      query: ({ asset_class_id, category_id, type_id, strategy_id }) => ({
         url: "/filter-funds",
-        params: {
-          asset_class_id,
-          category_id,
-          type_id,
-          strategy_id,
-        },
+        params: { asset_class_id, category_id, type_id, strategy_id },
       }),
     }),
-
-    // GET BLOG DETAILS
-    getBlogDetails: builder.query({
-      query: (slug) => `/blog-details/${slug}`,
-    }),
-
-    // GET MEDIA
-    getMedia: builder.query({
-      query: () => "/media",
-    }),
-
-    // GET ATL SECTION
-    getatlsection: builder.query({
-      query: () => "/home-fund-data",
-    }),
-
-    // SEND MAIL
+    getBlogDetails: builder.query({ query: (slug) => `/blog-details/${slug}` }),
+    getMedia: builder.query({ query: () => "/media" }),
+    getatlsection: builder.query({ query: () => "/home-fund-data" }),
     SendMail: builder.mutation({
-      query: (data) => ({
-        url: "/send-email",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/send-email", method: "POST", body: data }),
     }),
-
-    // SEND MAIL OTP
     sendOtp: builder.mutation({
       query: (data) => ({
         url: "/signup/send-otp",
@@ -158,8 +53,6 @@ export const publicApiSlice = createApi({
         body: data,
       }),
     }),
-
-    // VERIFY MAIL OTP
     verifyOtp: builder.mutation({
       query: (data) => ({
         url: "/signup/verify-otp",
@@ -167,47 +60,22 @@ export const publicApiSlice = createApi({
         body: data,
       }),
     }),
-
-    // SEND CONTACT FORM
     sendContactForm: builder.mutation({
-      query: (data) => ({
-        url: "/contact-submit",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/contact-submit", method: "POST", body: data }),
     }),
-
-    // SEND SUBSCRIBE
     SendSubscribe: builder.mutation({
-      query: (data) => ({
-        url: "/add-subscribe",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/add-subscribe", method: "POST", body: data }),
     }),
-
-    // GET COMMENTARY PAGE
-    getCommentaryPage: builder.query({
-      query: () => "/commentary-page",
-    }),
-
-    // GET MEMBER PAGE - PAGINATION
+    getCommentaryPage: builder.query({ query: () => "/commentary-page" }),
     getMemberPage: builder.query({
       query: ({ page = 1, per_page = 9 } = {}) => ({
         url: "/member-directory",
-        params: {
-          page,
-          per_page,
-        },
+        params: { page, per_page },
       }),
     }),
-
-    // GET MEMBER DIRECTORY BY ID
     getMemberDirectoryById: builder.query({
       query: (id) => `/member-directory/${id}`,
     }),
-
-    // GET INSIGHT REPORTS
     getInsightReports: builder.query({
       query: (params = {}) => ({
         url: "/insight-reports",
@@ -219,30 +87,16 @@ export const publicApiSlice = createApi({
         },
       }),
     }),
-
-    // =====================================
-    // AUTHENTICATION APIS
-    // =====================================
-
-    // SIGNUP API
     signup: builder.mutation({
-      query: (data) => ({
-        url: "/signup",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/signup", method: "POST", body: data }),
     }),
-
-    // LOGIN API
     login: builder.mutation({
-      query: (data) => ({
-        url: "/login",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/login", method: "POST", body: data }),
     }),
 
-    // FORGOT PASSWORD API
+    // Recovery endpoints use an explicit, short-lived reset_token.
+    // Use this only after deploying and testing the token-required backend.
+    // Server-side authorization, rate limits and CORS remain mandatory.
     forgotPassword: builder.mutation({
       query: (data) => ({
         url: "/forgot-password",
@@ -250,8 +104,6 @@ export const publicApiSlice = createApi({
         body: data,
       }),
     }),
-
-    // VERIFY FORGOT PASSWORD OTP API
     verifyForgotPasswordOtp: builder.mutation({
       query: (data) => ({
         url: "/verify-forgot-password-otp",
@@ -259,8 +111,6 @@ export const publicApiSlice = createApi({
         body: data,
       }),
     }),
-
-    // RESET PASSWORD API
     resetPassword: builder.mutation({
       query: (data) => ({
         url: "/reset-password",
@@ -303,12 +153,9 @@ export const {
   useGetMemberDirectoryByIdQuery,
   useGetInsightReportsQuery,
   useGetDisClamerQuery,
-
-  // AUTHENTICATION HOOKS
   useSignupMutation,
   useLoginMutation,
   useForgotPasswordMutation,
   useVerifyForgotPasswordOtpMutation,
   useResetPasswordMutation,
-
 } = publicApiSlice;

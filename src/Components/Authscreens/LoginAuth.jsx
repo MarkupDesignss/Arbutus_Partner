@@ -1,10 +1,4 @@
-
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useCallback,
-} from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 
 import {
   X,
@@ -29,6 +23,9 @@ import {
   useVerifyOtpMutation,
   useSignupMutation,
   useLoginMutation,
+  useForgotPasswordMutation,
+  useVerifyForgotPasswordOtpMutation,
+  useResetPasswordMutation,
 } from "../../Redux/api/publicApiSlice";
 
 import { setCredentials } from "../../Redux/authSlice";
@@ -50,9 +47,10 @@ const primaryBtn =
   "flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2A57C4] py-3 text-sm font-semibold text-white shadow-lg shadow-[#2A57C4]/25 transition hover:bg-[#2249a6] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2A57C4]/30 disabled:cursor-not-allowed disabled:opacity-60";
 
 const getInputClass = (hasError = false, extra = "") =>
-  `${inputBase} ${hasError
-    ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
-    : "border-gray-300 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+  `${inputBase} ${
+    hasError
+      ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
+      : "border-gray-300 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
   } ${extra}`;
 
 // ========================================
@@ -67,26 +65,25 @@ const ToastContainer = ({ toast, onClose }) => {
   return (
     <div className="fixed right-4 top-4 z-[20000] w-[calc(100%-2rem)] max-w-sm animate-[toastIn_0.3s_ease-out] sm:right-6 sm:top-6">
       <div
-        className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-2xl ${isSuccess ? "border-green-200" : "border-red-200"
-          }`}
+        className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-2xl ${
+          isSuccess ? "border-green-200" : "border-red-200"
+        }`}
       >
         <div
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${isSuccess
-            ? "bg-green-100 text-green-600"
-            : "bg-red-100 text-red-600"
-            }`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+            isSuccess
+              ? "bg-green-100 text-green-600"
+              : "bg-red-100 text-red-600"
+          }`}
         >
-          {isSuccess ? (
-            <CheckCircle2 size={21} />
-          ) : (
-            <AlertCircle size={21} />
-          )}
+          {isSuccess ? <CheckCircle2 size={21} /> : <AlertCircle size={21} />}
         </div>
 
         <div className="min-w-0 flex-1">
           <h4
-            className={`text-sm font-semibold ${isSuccess ? "text-green-700" : "text-red-700"
-              }`}
+            className={`text-sm font-semibold ${
+              isSuccess ? "text-green-700" : "text-red-700"
+            }`}
           >
             {toast.title}
           </h4>
@@ -142,10 +139,15 @@ const PasswordInput = ({
   show,
   onToggle,
   error,
+  autoComplete,
+  ariaLabel,
 }) => (
   <>
     <input
       type={show ? "text" : "password"}
+      autoComplete={autoComplete}
+      aria-label={ariaLabel || placeholder}
+      aria-invalid={Boolean(error)}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -207,8 +209,8 @@ const CustomSelect = ({
     setActive(
       Math.max(
         options.findIndex((o) => o.value === value),
-        0
-      )
+        0,
+      ),
     );
 
     setOpen(true);
@@ -224,9 +226,7 @@ const CustomSelect = ({
 
       const move = e.key === "ArrowDown" ? 1 : -1;
 
-      setActive(
-        (i) => (i + move + options.length) % options.length
-      );
+      setActive((i) => (i + move + options.length) % options.length);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
 
@@ -254,8 +254,9 @@ const CustomSelect = ({
 
         <ChevronDown
           size={18}
-          className={`text-gray-400 transition-transform ${open ? "rotate-180 text-[#2A57C4]" : ""
-            }`}
+          className={`text-gray-400 transition-transform ${
+            open ? "rotate-180 text-[#2A57C4]" : ""
+          }`}
         />
       </button>
 
@@ -274,11 +275,13 @@ const CustomSelect = ({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${index === active ? "bg-[#2A57C4]/10" : ""
-                } ${option.value === value
+              className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${
+                index === active ? "bg-[#2A57C4]/10" : ""
+              } ${
+                option.value === value
                   ? "font-semibold text-[#2A57C4]"
                   : "text-gray-700"
-                }`}
+              }`}
             >
               {option.label}
               {option.value === value && <Check size={16} />}
@@ -324,30 +327,52 @@ const getUserFromResponse = (res) =>
 
 const getTokenFromResponse = (res) => {
   const user = getUserFromResponse(res);
-  const candidates = [res?.access_token, res?.data?.access_token,
-  res?.token, res?.data?.token, user?.access_token, user?.token];
-  return candidates.find((value) =>
-    typeof value === "string" && value.trim().length > 0 &&
-    !/^(null|undefined|false|true|0)$/i.test(value.trim())
-  )?.trim() || null;
+  const candidates = [
+    res?.access_token,
+    res?.data?.access_token,
+    res?.token,
+    res?.data?.token,
+    user?.access_token,
+    user?.token,
+  ];
+  return (
+    candidates
+      .find(
+        (value) =>
+          typeof value === "string" &&
+          value.trim().length > 0 &&
+          !/^(null|undefined|false|true|0)$/i.test(value.trim()),
+      )
+      ?.trim() || null
+  );
 };
 
 // API success and account approval are different fields. A successful
 // registration may return { status: true, data: { status: 0, ... } }.
-const isFailureFlag = (value) => value === false || value === 0 ||
-  (typeof value === "string" && /^(false|0|failed|failure|error)$/i.test(value.trim()));
+const isFailureFlag = (value) =>
+  value === false ||
+  value === 0 ||
+  (typeof value === "string" &&
+    /^(false|0|failed|failure|error)$/i.test(value.trim()));
 
-const isAccountRecord = (value) => Boolean(value && typeof value === "object" &&
-  !Array.isArray(value) && (value.id != null || value.email != null || value.name != null));
+const isAccountRecord = (value) =>
+  Boolean(
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    (value.id != null || value.email != null || value.name != null),
+  );
 
 const assertApiSuccess = (res, fallback) => {
   const outerFlags = [res?.status, res?.success].filter((v) => v != null);
   // Only consider nested envelope flags if there are no top-level flags.
   // A user's nested status is NOT the API success flag.
-  const flags = outerFlags.length ? outerFlags : [
-    isAccountRecord(res?.data) ? undefined : res?.data?.status,
-    res?.data?.success,
-  ];
+  const flags = outerFlags.length
+    ? outerFlags
+    : [
+        isAccountRecord(res?.data) ? undefined : res?.data?.status,
+        res?.data?.success,
+      ];
   if (!res || flags.some(isFailureFlag)) {
     throw new Error(res?.message || res?.data?.message || fallback);
   }
@@ -356,11 +381,19 @@ const assertApiSuccess = (res, fallback) => {
 const assertLoginApproved = (res) => {
   const user = getUserFromResponse(res);
   const message = String(res?.message || res?.data?.message || "");
-  const pendingMessage = /pending.*approval|awaiting.*approval|not (?:yet )?approved|approval.*pending|not been approved/i.test(message);
-  const pendingAccount = isAccountRecord(user) &&
+  const pendingMessage =
+    /pending.*approval|awaiting.*approval|not (?:yet )?approved|approval.*pending|not been approved/i.test(
+      message,
+    );
+  const pendingAccount =
+    isAccountRecord(user) &&
     (user.status === 0 || user.status === "0" || user.status === false);
   if (pendingMessage || pendingAccount) {
-    throw new Error(pendingMessage ? message : "Your account is pending admin approval. Please try again after approval.");
+    throw new Error(
+      pendingMessage
+        ? message
+        : "Your account is pending admin approval. Please try again after approval.",
+    );
   }
 };
 
@@ -368,18 +401,18 @@ const assertLoginApproved = (res) => {
 const getSafeUser = (res, email) => {
   const candidate = getUserFromResponse(res);
   const user = isAccountRecord(candidate) ? candidate : {};
-  const safeUser = Object.fromEntries(Object.entries(user).filter(([key]) =>
-    !/password|otp|token|secret|remember|credential/i.test(key)
-  ));
+  const safeUser = Object.fromEntries(
+    Object.entries(user).filter(
+      ([key]) => !/password|otp|token|secret|remember|credential/i.test(key),
+    ),
+  );
   return { ...safeUser, email: safeUser.email || email.trim() };
 };
 
 const isOtpRequired = (res) => {
   const data = res?.data || {};
 
-  const message = String(
-    res?.message || data?.message || ""
-  ).toLowerCase();
+  const message = String(res?.message || data?.message || "").toLowerCase();
 
   return (
     res?.requires_otp === true ||
@@ -405,7 +438,9 @@ const buildCredentials = (res, email) => {
   assertApiSuccess(res, "Authentication failed.");
   const token = getTokenFromResponse(res);
   if (!token) {
-    throw new Error("Authentication token was not returned by the API. Please login again.");
+    throw new Error(
+      "Authentication token was not returned by the API. Please login again.",
+    );
   }
   const user = getSafeUser(res, email);
   return {
@@ -414,10 +449,571 @@ const buildCredentials = (res, email) => {
     email: user?.email || email.trim(),
     firstName: user?.firstName || user?.first_name || user?.name || "",
     lastName: user?.lastName || user?.last_name || "",
-    subscription: res?.data?.subscription ?? res?.subscription ?? user?.subscription ?? null,
+    subscription:
+      res?.data?.subscription ??
+      res?.subscription ??
+      user?.subscription ??
+      null,
     status: true,
     message: res?.message || res?.data?.message || "Login successful.",
   };
+};
+
+// ========================================
+// FORGOT PASSWORD — rendered inside the existing LoginAuth modal
+// ========================================
+
+// Confirm these recovery-specific API fields against your backend.
+// The verified response must return a dedicated, short-lived reset_token.
+const RECOVERY_OTP_LENGTH = 4;
+const RECOVERY_RESEND_SECONDS = 30;
+
+const isRecoverySuccess = (res) => {
+  const flags = [
+    res?.success,
+    res?.status,
+    res?.data?.success,
+    res?.data?.status,
+  ].filter((flag) => flag != null);
+  return (
+    !flags.some(isFailureFlag) &&
+    flags.some(
+      (flag) =>
+        flag === true ||
+        flag === 1 ||
+        /^(true|1|success|ok)$/i.test(String(flag)),
+    )
+  );
+};
+
+const requireRecoverySuccess = (res, fallback) => {
+  if (!isRecoverySuccess(res)) throw new Error(fallback);
+};
+
+const getRecoveryToken = (res) => {
+  const token = res?.data?.reset_token ?? res?.reset_token;
+  if (
+    typeof token !== "string" ||
+    !token.trim() ||
+    /^(null|undefined|false|true|0)$/i.test(token.trim())
+  ) {
+    throw new Error(
+      "Password recovery could not be completed. Please request a new code or contact support.",
+    );
+  }
+  return token;
+};
+
+const ForgotPasswordFlow = ({ initialEmail, onBackToLogin, showToast }) => {
+  const [stage, setStage] = useState("email"); // email | otp | password | success
+  const [recoveryEmail, setRecoveryEmail] = useState(initialEmail || "");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [pending, setPending] = useState("");
+  const [seconds, setSeconds] = useState(0);
+
+  const [forgotPassword, { reset: clearForgotResult }] =
+    useForgotPasswordMutation();
+  const [verifyForgotPasswordOtp, { reset: clearVerifyResult }] =
+    useVerifyForgotPasswordOtpMutation();
+  const [resetPassword, { reset: clearResetResult }] =
+    useResetPasswordMutation();
+
+  const alive = useRef(true);
+  const request = useRef(null);
+  const locked = useRef(false);
+  const nextResendAt = useRef(0);
+  const otpInput = useRef(null);
+  const busy = Boolean(pending);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      request.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (stage !== "otp" && stage !== "email") return;
+    const tick = () =>
+      setSeconds(
+        Math.max(0, Math.ceil((nextResendAt.current - Date.now()) / 1000)),
+      );
+    tick();
+    const timer = setInterval(tick, 250);
+    if (stage === "otp") otpInput.current?.focus();
+    return () => clearInterval(timer);
+  }, [stage]);
+
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: undefined,
+      form: undefined,
+    }));
+  };
+
+  const begin = (action) => {
+    if (locked.current) return false;
+    locked.current = true;
+    setPending(action);
+    setFieldErrors({});
+    return true;
+  };
+
+  const finish = () => {
+    request.current = null;
+    locked.current = false;
+    if (alive.current) setPending("");
+  };
+
+  const startCooldown = () => {
+    nextResendAt.current = Date.now() + RECOVERY_RESEND_SECONDS * 1000;
+    setSeconds(RECOVERY_RESEND_SECONDS);
+  };
+
+  const clearProof = () => {
+    setResetToken("");
+    setOtpCode("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowNewPassword(false);
+    setShowConfirm(false);
+    clearVerifyResult();
+    clearResetResult();
+  };
+
+  const changeEmail = () => {
+    if (locked.current) return;
+    clearProof();
+    setVerifiedEmail("");
+    setFieldErrors({});
+    setStage("email");
+  };
+
+  const backToLogin = () => {
+    if (locked.current) return;
+    clearProof();
+    onBackToLogin(verifiedEmail || recoveryEmail.trim());
+  };
+
+  const sendRecoveryOtp = async (resend = false) => {
+    if (locked.current || Date.now() < nextResendAt.current) return;
+    const targetEmail = resend ? verifiedEmail : recoveryEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setFieldErrors({ email: "Please enter a valid email address." });
+      return;
+    }
+    if (!begin(resend ? "resend" : "send")) return;
+
+    // Enforce the local cooldown even when the server returns an error.
+    // Server-side rate limits remain mandatory.
+    startCooldown();
+    clearProof();
+
+    try {
+      const action = forgotPassword({ email: targetEmail });
+      request.current = action;
+      const res = await action.unwrap();
+      if (!alive.current) return;
+      requireRecoverySuccess(
+        res,
+        "Unable to continue email verification. Please try again.",
+      );
+
+      setVerifiedEmail(targetEmail);
+      setRecoveryEmail(targetEmail);
+      setStage("otp");
+      showToast(
+        "success",
+        "Check your email",
+        "If an eligible account exists, a verification code will be sent.",
+      );
+    } catch {
+      if (!alive.current) return;
+      // Avoid displaying account existence or private account details.
+      setFieldErrors({
+        form: "Unable to request a verification code. Please try again shortly.",
+      });
+    } finally {
+      if (alive.current) clearForgotResult();
+      finish();
+    }
+  };
+
+  const verifyRecoveryOtp = async () => {
+    if (locked.current || stage !== "otp") return;
+    if (!new RegExp("^\\d{" + RECOVERY_OTP_LENGTH + "}$").test(otpCode)) {
+      setFieldErrors({
+        otp: "Please enter the complete " + RECOVERY_OTP_LENGTH + "-digit OTP.",
+      });
+      return;
+    }
+    if (!begin("verify")) return;
+
+    try {
+      const action = verifyForgotPasswordOtp({
+        email: verifiedEmail,
+        otp: otpCode,
+      });
+      request.current = action;
+      const res = await action.unwrap();
+      if (!alive.current) return;
+      requireRecoverySuccess(
+        res,
+        "Invalid or expired verification code. Please try again.",
+      );
+      // Only verification of this recovery OTP can supply reset authority.
+      // Never substitute a login token, email address or client-side flag.
+      const proof = getRecoveryToken(res);
+      setResetToken(proof);
+      setOtpCode("");
+      setStage("password");
+    } catch {
+      if (!alive.current) return;
+      setOtpCode("");
+      setFieldErrors({
+        otp: "Verification could not be completed. Check the code or request a new OTP.",
+      });
+    } finally {
+      if (alive.current) clearVerifyResult();
+      finish();
+    }
+  };
+
+  const submitNewPassword = async () => {
+    if (locked.current || stage !== "password") return;
+    if (!resetToken || !verifiedEmail) {
+      clearProof();
+      setStage("email");
+      setFieldErrors({
+        form: "Please verify your email again before resetting your password.",
+      });
+      return;
+    }
+
+    const validation = {};
+    if (newPassword.length < 8)
+      validation.password = "Password must be at least 8 characters long.";
+    if (!confirmPassword) validation.confirm = "Please confirm your password.";
+    else if (confirmPassword !== newPassword)
+      validation.confirm = "Passwords do not match.";
+    if (Object.keys(validation).length) {
+      setFieldErrors(validation);
+      return;
+    }
+    if (!begin("reset")) return;
+
+    try {
+      const action = resetPassword({
+        email: verifiedEmail,
+        reset_token: resetToken,
+        password: newPassword,
+        confirmed_password: confirmPassword,
+      });
+      request.current = action;
+      const res = await action.unwrap();
+      if (!alive.current) return;
+      requireRecoverySuccess(res, "Password reset failed.");
+      clearProof();
+      setStage("success");
+    } catch (error) {
+      if (!alive.current) return;
+      // A rejected proof must be obtained again; never retry without it.
+      const status = Number(error?.status);
+      if (
+        status === 401 ||
+        status === 403 ||
+        status === 410 ||
+        error?.data?.errors?.reset_token
+      ) {
+        clearProof();
+        setStage("email");
+        setFieldErrors({
+          form: "Your reset session is no longer valid. Please request a new OTP.",
+        });
+      } else {
+        setFieldErrors({
+          form: "Password could not be reset. Check the password requirements or request a new code.",
+        });
+      }
+    } finally {
+      if (alive.current) clearResetResult();
+      finish();
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (stage === "email") sendRecoveryOtp();
+    else if (stage === "otp") verifyRecoveryOtp();
+    else if (stage === "password") submitNewPassword();
+  };
+
+  const backClass =
+    "inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#2A57C4] hover:underline disabled:cursor-not-allowed disabled:opacity-50";
+  const stepNumber = stage === "email" ? 1 : stage === "otp" ? 2 : 3;
+  const heading =
+    stage === "email"
+      ? "Forgot password?"
+      : stage === "otp"
+        ? "Verify your email"
+        : "Create new password";
+
+  if (stage === "success")
+    return (
+      <div className="py-8 text-center" role="status">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+          <CheckCircle2 size={34} />
+        </div>
+        <h2 className="mb-2 text-2xl font-semibold text-gray-900">
+          Password reset successful!
+        </h2>
+        <p className="mb-6 text-sm leading-6 text-gray-500">
+          Your password has been updated. Log in using your new password.
+        </p>
+        <button type="button" onClick={backToLogin} className={primaryBtn}>
+          Back to Login
+        </button>
+      </div>
+    );
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <div className="mb-5 flex items-center gap-2">
+        {[1, 2, 3].map((number) => (
+          <span
+            key={number}
+            className={`h-1.5 w-10 rounded-full ${number <= stepNumber ? "bg-[#2A57C4]" : "bg-gray-200"}`}
+          />
+        ))}
+        <span className="ml-2 text-xs text-gray-500">
+          Step {stepNumber} of 3
+        </span>
+      </div>
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2A57C4]/10 text-[#2A57C4]">
+        {stage === "otp" ? <ShieldCheck size={28} /> : <Lock size={27} />}
+      </div>
+      <h2 className="mb-2 pr-8 text-2xl font-semibold text-gray-900">
+        {heading}
+      </h2>
+
+      {stage === "email" && (
+        <>
+          <p className="mb-6 text-sm leading-6 text-gray-500">
+            Enter the email address linked to your account to reset your
+            password.
+          </p>
+          <div className="mb-5">
+            <Field label="Email ID" required error={fieldErrors.email}>
+              <Mail
+                size={17}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="email"
+                autoComplete="email"
+                aria-label="Registered email address"
+                aria-invalid={Boolean(fieldErrors.email)}
+                value={recoveryEmail}
+                disabled={busy}
+                onChange={(event) => {
+                  setRecoveryEmail(event.target.value);
+                  clearFieldError("email");
+                }}
+                placeholder="you@company.com"
+                className={getInputClass(
+                  fieldErrors.email,
+                  "pl-10 disabled:opacity-60",
+                )}
+              />
+            </Field>
+          </div>
+        </>
+      )}
+
+      {stage === "otp" && (
+        <>
+          <p className="mb-2 text-sm leading-6 text-gray-500">
+            Enter the {RECOVERY_OTP_LENGTH}-digit verification code sent to:
+          </p>
+          <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <strong className="min-w-0 break-all text-sm font-semibold text-gray-900">
+              {verifiedEmail}
+            </strong>
+            <button
+              type="button"
+              onClick={changeEmail}
+              disabled={busy}
+              className={backClass}
+            >
+              Change email
+            </button>
+          </div>
+          <div className="mb-5">
+            <Field label="Verification code" required error={fieldErrors.otp}>
+              <input
+                ref={otpInput}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="Verification code"
+                aria-invalid={Boolean(fieldErrors.otp)}
+                maxLength={RECOVERY_OTP_LENGTH}
+                value={otpCode}
+                disabled={busy}
+                onChange={(event) => {
+                  setOtpCode(
+                    event.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, RECOVERY_OTP_LENGTH),
+                  );
+                  clearFieldError("otp");
+                }}
+                placeholder={Array(RECOVERY_OTP_LENGTH).fill("–").join("")}
+                className={getInputClass(
+                  fieldErrors.otp,
+                  "h-16 text-center text-2xl font-semibold tracking-[0.45em] disabled:opacity-60",
+                )}
+              />
+            </Field>
+          </div>
+        </>
+      )}
+
+      {stage === "password" && (
+        <>
+          <p className="mb-5 text-sm leading-6 text-gray-500">
+            Set a new password for{" "}
+            <strong className="break-all text-gray-800">{verifiedEmail}</strong>
+            .
+          </p>
+          <fieldset
+            disabled={busy}
+            className="mb-5 space-y-4 disabled:opacity-60"
+          >
+            <Field label="New password" required error={fieldErrors.password}>
+              <PasswordInput
+                value={newPassword}
+                onChange={(value) => {
+                  setNewPassword(value);
+                  clearFieldError("password");
+                  clearFieldError("confirm");
+                }}
+                placeholder="Minimum 8 characters"
+                show={showNewPassword}
+                onToggle={() => setShowNewPassword((prev) => !prev)}
+                error={fieldErrors.password}
+                autoComplete="new-password"
+                ariaLabel="New password"
+              />
+            </Field>
+            <Field
+              label="Confirm new password"
+              required
+              error={fieldErrors.confirm}
+            >
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(value) => {
+                  setConfirmPassword(value);
+                  clearFieldError("confirm");
+                }}
+                placeholder="Re-enter new password"
+                show={showConfirm}
+                onToggle={() => setShowConfirm((prev) => !prev)}
+                error={fieldErrors.confirm}
+                autoComplete="new-password"
+                ariaLabel="Confirm new password"
+              />
+            </Field>
+          </fieldset>
+        </>
+      )}
+
+      {fieldErrors.form && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+          <span>{fieldErrors.form}</span>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={busy || (stage === "email" && seconds > 0)}
+        className={primaryBtn}
+      >
+        {busy && pending !== "resend" && (
+          <Loader2 size={18} className="animate-spin" />
+        )}
+        {stage === "email"
+          ? pending === "send"
+            ? "Sending OTP..."
+            : seconds > 0
+              ? `Try again in ${seconds}s`
+              : "Send OTP"
+          : stage === "otp"
+            ? pending === "verify"
+              ? "Verifying OTP..."
+              : "Verify OTP"
+            : pending === "reset"
+              ? "Resetting password..."
+              : "Reset password"}
+      </button>
+
+      {stage === "otp" && (
+        <div className="mt-5 text-center text-sm text-gray-500">
+          Didn&apos;t receive the code?{" "}
+          <button
+            type="button"
+            disabled={busy || seconds > 0}
+            onClick={() => sendRecoveryOtp(true)}
+            className={backClass}
+          >
+            {pending === "resend"
+              ? "Sending..."
+              : seconds > 0
+                ? `Resend OTP (${seconds}s)`
+                : "Resend OTP"}
+          </button>
+        </div>
+      )}
+
+      {stage === "password" && (
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={changeEmail}
+            className={backClass}
+          >
+            Request a new OTP
+          </button>
+        </div>
+      )}
+
+      <div className="mt-6 border-t border-gray-100 pt-4 text-center">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={backToLogin}
+          className={backClass}
+        >
+          <ArrowLeft size={16} /> Back to Login
+        </button>
+      </div>
+    </form>
+  );
 };
 
 // ========================================
@@ -425,7 +1021,7 @@ const buildCredentials = (res, email) => {
 // ========================================
 
 const LoginAuth = ({ isOpen, onClose }) => {
-  // login | register
+  // login | register | forgot
   const [mode, setMode] = useState("login");
 
   // Step 1 = form, Step 2 = OTP
@@ -478,35 +1074,28 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen || step !== 2 || registrationComplete) return;
-    const update = () => setResendSeconds(Math.max(0,
-      Math.ceil((resendAvailableAt.current - Date.now()) / 1000)));
+    const update = () =>
+      setResendSeconds(
+        Math.max(0, Math.ceil((resendAvailableAt.current - Date.now()) / 1000)),
+      );
     update();
     const timer = setInterval(update, 250);
     return () => clearInterval(timer);
   }, [isOpen, step, registrationComplete]);
 
-  const otpRefs = [
-    useRef(null),
-    useRef(null),
-    useRef(null),
-    useRef(null),
-  ];
+  const otpRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
 
   // ========================================
   // API MUTATIONS
   // ========================================
 
-  const [login, { isLoading: isLoggingIn }] =
-    useLoginMutation();
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation();
 
-  const [sendOtp, { isLoading: isSendingOtp }] =
-    useSendOtpMutation();
+  const [sendOtp, { isLoading: isSendingOtp }] = useSendOtpMutation();
 
-  const [verifyOtp, { isLoading: isVerifyingOtp }] =
-    useVerifyOtpMutation();
+  const [verifyOtp, { isLoading: isVerifyingOtp }] = useVerifyOtpMutation();
 
-  const [signup, { isLoading: isSigningUp }] =
-    useSignupMutation();
+  const [signup, { isLoading: isSigningUp }] = useSignupMutation();
 
   // ========================================
   // TOAST HANDLER
@@ -693,12 +1282,8 @@ const LoginAuth = ({ isOpen, onClose }) => {
         "First name should contain only letters (minimum 2 characters)";
     }
 
-    if (
-      lastName.trim() &&
-      !/^[A-Za-z\s]{1,50}$/.test(lastName.trim())
-    ) {
-      newErrors.lastName =
-        "Last name should contain only letters";
+    if (lastName.trim() && !/^[A-Za-z\s]{1,50}$/.test(lastName.trim())) {
+      newErrors.lastName = "Last name should contain only letters";
     }
 
     if (!email.trim()) {
@@ -710,13 +1295,11 @@ const LoginAuth = ({ isOpen, onClose }) => {
     if (!password) {
       newErrors.password = "Please enter your password";
     } else if (password.length < 8) {
-      newErrors.password =
-        "Password must be at least 8 characters long";
+      newErrors.password = "Password must be at least 8 characters long";
     }
 
     if (!confirmedPassword) {
-      newErrors.confirmedPassword =
-        "Please confirm your password";
+      newErrors.confirmedPassword = "Please confirm your password";
     } else if (password !== confirmedPassword) {
       newErrors.confirmedPassword =
         "Password and confirm password do not match";
@@ -728,8 +1311,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
     }
 
     if (!agreed) {
-      newErrors.agreed =
-        "Please accept the Terms & Conditions";
+      newErrors.agreed = "Please accept the Terms & Conditions";
     }
 
     setErrors(newErrors);
@@ -742,7 +1324,13 @@ const LoginAuth = ({ isOpen, onClose }) => {
   // ========================================
 
   const handleLogin = async () => {
-    if (requestLock.current || verifyLock.current || completed.current || !validateLogin()) return;
+    if (
+      requestLock.current ||
+      verifyLock.current ||
+      completed.current ||
+      !validateLogin()
+    )
+      return;
     requestLock.current = true;
     const currentFlow = flowId.current;
 
@@ -763,8 +1351,13 @@ const LoginAuth = ({ isOpen, onClose }) => {
         setOtpError("");
         startResendCooldown();
         setStep(2);
-        showToast("success", "OTP Sent!", res?.message ||
-          res?.data?.message || "Please check your email for the OTP.");
+        showToast(
+          "success",
+          "OTP Sent!",
+          res?.message ||
+            res?.data?.message ||
+            "Please check your email for the OTP.",
+        );
         setTimeout(() => otpRefs[0].current?.focus(), 200);
         return;
       }
@@ -797,10 +1390,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
         showToast(
           "error",
           "Login Failed",
-          getApiErrorMessage(
-            error,
-            "Invalid email or password."
-          )
+          getApiErrorMessage(error, "Invalid email or password."),
         );
       }
     } finally {
@@ -813,7 +1403,13 @@ const LoginAuth = ({ isOpen, onClose }) => {
   // ========================================
 
   const handleContinue = async () => {
-    if (requestLock.current || verifyLock.current || completed.current || !validateRegister()) return;
+    if (
+      requestLock.current ||
+      verifyLock.current ||
+      completed.current ||
+      !validateRegister()
+    )
+      return;
     requestLock.current = true;
     const currentFlow = flowId.current;
 
@@ -839,8 +1435,8 @@ const LoginAuth = ({ isOpen, onClose }) => {
         "success",
         "OTP Sent!",
         res?.message ||
-        res?.data?.message ||
-        "Please check your email for the OTP."
+          res?.data?.message ||
+          "Please check your email for the OTP.",
       );
 
       setTimeout(() => {
@@ -859,10 +1455,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
         showToast(
           "error",
           "Failed to Send OTP",
-          getApiErrorMessage(
-            error,
-            "Please check your email address."
-          )
+          getApiErrorMessage(error, "Please check your email address."),
         );
       }
     } finally {
@@ -875,8 +1468,15 @@ const LoginAuth = ({ isOpen, onClose }) => {
   // ========================================
 
   const handleResendOtp = async () => {
-    if (!isOpen || step !== 2 || requestLock.current || verifyLock.current ||
-      completed.current || Date.now() < resendAvailableAt.current) return;
+    if (
+      !isOpen ||
+      step !== 2 ||
+      requestLock.current ||
+      verifyLock.current ||
+      completed.current ||
+      Date.now() < resendAvailableAt.current
+    )
+      return;
 
     requestLock.current = true;
     const currentFlow = flowId.current;
@@ -885,33 +1485,44 @@ const LoginAuth = ({ isOpen, onClose }) => {
     setOtpError("");
 
     try {
-      const res = mode === "register"
-        ? await sendOtp({
-          email: email.trim(),
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          industry_professional,
-        }).unwrap()
-        : await login({ email: email.trim(), password }).unwrap();
+      const res =
+        mode === "register"
+          ? await sendOtp({
+              email: email.trim(),
+              firstName: firstName.trim(),
+              lastName: lastName.trim(),
+              industry_professional,
+            }).unwrap()
+          : await login({ email: email.trim(), password }).unwrap();
 
       if (currentFlow !== flowId.current) return;
       if (mode === "login") assertLoginApproved(res);
       assertApiSuccess(res, "Failed to resend OTP.");
       // Login resend must request a fresh OTP challenge, never create a session.
       if (mode === "login" && !isOtpRequired(res)) {
-        throw new Error("A new OTP was not confirmed. Please go back and log in again.");
+        throw new Error(
+          "A new OTP was not confirmed. Please go back and log in again.",
+        );
       }
 
       startResendCooldown();
-      showToast("success", "OTP Resent!", res?.message || res?.data?.message ||
-        "A new OTP has been sent to your email.");
+      showToast(
+        "success",
+        "OTP Resent!",
+        res?.message ||
+          res?.data?.message ||
+          "A new OTP has been sent to your email.",
+      );
       setTimeout(() => {
         if (currentFlow === flowId.current) otpRefs[0].current?.focus();
       }, 200);
     } catch (error) {
       if (currentFlow !== flowId.current) return;
-      showToast("error", "Failed to Resend OTP", getApiErrorMessage(error,
-        "Unable to resend OTP. Please try again."));
+      showToast(
+        "error",
+        "Failed to Resend OTP",
+        getApiErrorMessage(error, "Unable to resend OTP. Please try again."),
+      );
     } finally {
       if (currentFlow === flowId.current) {
         requestLock.current = false;
@@ -932,7 +1543,14 @@ const LoginAuth = ({ isOpen, onClose }) => {
       return;
     }
 
-    if (!isOpen || step !== 2 || verifyLock.current || requestLock.current || completed.current) return;
+    if (
+      !isOpen ||
+      step !== 2 ||
+      verifyLock.current ||
+      requestLock.current ||
+      completed.current
+    )
+      return;
 
     const currentFlow = flowId.current;
     verifyLock.current = true;
@@ -990,8 +1608,9 @@ const LoginAuth = ({ isOpen, onClose }) => {
         showToast(
           "success",
           "Registration Successful!",
-          signupResponse?.message || signupResponse?.data?.message ||
-          "Your account has been created successfully. Please login after approval."
+          signupResponse?.message ||
+            signupResponse?.data?.message ||
+            "Your account has been created successfully. Please login after approval.",
         );
 
         // Keep the confirmation visible briefly even if the parent unmounts us.
@@ -1031,8 +1650,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
       // Prevent an automatic retry of the same failed/consumed OTP.
       setOtp(["", "", "", ""]);
       const otpApiError =
-        error?.data?.errors?.otp?.[0] ||
-        error?.data?.errors?.code?.[0];
+        error?.data?.errors?.otp?.[0] || error?.data?.errors?.code?.[0];
 
       if (otpApiError) {
         setOtpError(otpApiError);
@@ -1044,8 +1662,8 @@ const LoginAuth = ({ isOpen, onClose }) => {
             : "Login Verification Failed",
           getApiErrorMessage(
             error,
-            "OTP verification failed. Please try again."
-          )
+            "OTP verification failed. Please try again.",
+          ),
         );
       }
     } finally {
@@ -1089,7 +1707,13 @@ const LoginAuth = ({ isOpen, onClose }) => {
   // ========================================
 
   const handleOtpChange = (index, value) => {
-    if (requestLock.current || verifyLock.current || completed.current || !/^\d*$/.test(value)) return;
+    if (
+      requestLock.current ||
+      verifyLock.current ||
+      completed.current ||
+      !/^\d*$/.test(value)
+    )
+      return;
 
     const updated = [...otp];
 
@@ -1108,11 +1732,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
   // ========================================
 
   const handleOtpKeyDown = (index, e) => {
-    if (
-      e.key === "Backspace" &&
-      !otp[index] &&
-      index > 0
-    ) {
+    if (e.key === "Backspace" && !otp[index] && index > 0) {
       otpRefs[index - 1].current?.focus();
     }
   };
@@ -1141,13 +1761,9 @@ const LoginAuth = ({ isOpen, onClose }) => {
     setOtp(updated);
     setOtpError("");
 
-    const nextEmpty = updated.findIndex(
-      (digit) => digit === ""
-    );
+    const nextEmpty = updated.findIndex((digit) => digit === "");
 
-    otpRefs[
-      nextEmpty !== -1 ? nextEmpty : 3
-    ].current?.focus();
+    otpRefs[nextEmpty !== -1 ? nextEmpty : 3].current?.focus();
   };
 
   // ========================================
@@ -1159,7 +1775,6 @@ const LoginAuth = ({ isOpen, onClose }) => {
     setStep(1);
     setOtp(["", "", "", ""]);
     setOtpError("");
-
   };
 
   const handleClose = () => {
@@ -1181,12 +1796,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const verifying =
-    isVerifyingOtp || isVerifying || isSigningUp;
+  const verifying = isVerifyingOtp || isVerifying || isSigningUp;
   const otpBusy = verifying || isResending || completed.current;
 
-  const linkClass =
-    "cursor-pointer font-medium text-[#2A57C4] hover:underline";
+  const linkClass = "cursor-pointer font-medium text-[#2A57C4] hover:underline";
 
   // ========================================
   // UI
@@ -1194,24 +1807,17 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
   return (
     <>
-      <ToastContainer
-        toast={toast}
-        onClose={closeToast}
-      />
+      <ToastContainer toast={toast} onClose={closeToast} />
 
       {/* MAIN MODAL */}
 
       <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4">
         <div
           className={`relative flex max-h-[calc(100dvh-1.5rem)]
-    w-full ${mode === "register" && step === 1
-              ? "max-w-6xl"
-              : "max-w-4xl"
-            }
+    w-full ${mode === "register" && step === 1 ? "max-w-6xl" : "max-w-4xl"}
     overflow-hidden rounded-3xl bg-white shadow-2xl
     sm:max-h-[calc(100dvh-2rem)]`}
         >
-
           {/* LEFT IMAGE PANEL */}
 
           <div className="relative hidden w-1/2 md:block">
@@ -1229,8 +1835,11 @@ const LoginAuth = ({ isOpen, onClose }) => {
               </h3>
 
               <p className="max-w-sm text-sm leading-6 text-white/80">
-                Sign in to unlock freemium features and explore AltDB&apos;s data,
-                tools and research.
+                AltDB is currently only available to registered wealth
+                management and head office professionals.
+                <br />
+                Account approvals are at the full discretion of the AltDB site
+                owner.
               </p>
             </div>
           </div>
@@ -1250,7 +1859,6 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
           <div className="flex min-h-0 w-full flex-col overflow-y-auto md:w-1/2">
             <div className="my-auto w-full px-5 py-5 sm:px-8 sm:py-6">
-
               {/* ================================= */}
               {/* LOGIN FORM */}
               {/* ================================= */}
@@ -1266,18 +1874,14 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   </h2>
 
                   <p className="mb-7 text-sm text-gray-500">
-                    Login to your account and explore AltDB&apos;s data,
-                    tools and research.
+                    Login to your account and explore AltDB&apos;s data, tools
+                    and research.
                   </p>
 
                   {/* EMAIL */}
 
                   <div className="mb-4">
-                    <Field
-                      label="Email ID"
-                      required
-                      error={errors.email}
-                    >
+                    <Field label="Email ID" required error={errors.email}>
                       <div className="relative">
                         <Mail
                           size={17}
@@ -1288,16 +1892,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
                           type="email"
                           value={email}
                           onChange={(e) =>
-                            setFieldValue(
-                              "email",
-                              setEmail
-                            )(e.target.value)
+                            setFieldValue("email", setEmail)(e.target.value)
                           }
                           placeholder="you@company.com"
-                          className={getInputClass(
-                            errors.email,
-                            "pl-10"
-                          )}
+                          className={getInputClass(errors.email, "pl-10")}
                         />
                       </div>
                     </Field>
@@ -1306,11 +1904,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   {/* PASSWORD */}
 
                   <div className="mb-5">
-                    <Field
-                      label="Password"
-                      required
-                      error={errors.password}
-                    >
+                    <Field label="Password" required error={errors.password}>
                       <div className="relative">
                         <Lock
                           size={17}
@@ -1323,21 +1917,19 @@ const LoginAuth = ({ isOpen, onClose }) => {
                           onChange={(e) =>
                             setFieldValue(
                               "password",
-                              setPassword
+                              setPassword,
                             )(e.target.value)
                           }
                           placeholder="Enter your password"
                           className={getInputClass(
                             errors.password,
-                            "pl-10 pr-11"
+                            "pl-10 pr-11",
                           )}
                         />
 
                         <button
                           type="button"
-                          onClick={() =>
-                            setShowPassword(!showPassword)
-                          }
+                          onClick={() => setShowPassword(!showPassword)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-400 hover:text-gray-700"
                         >
                           {showPassword ? (
@@ -1350,6 +1942,18 @@ const LoginAuth = ({ isOpen, onClose }) => {
                     </Field>
                   </div>
 
+                  {/* FORGOT PASSWORD — stays inside this modal */}
+                  <div className="mb-5 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={isLoggingIn || completed.current}
+                      onClick={() => switchMode("forgot")}
+                      className={`${linkClass} text-sm disabled:cursor-not-allowed disabled:opacity-50`}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+
                   {/* LOGIN BUTTON */}
 
                   <button
@@ -1360,10 +1964,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   >
                     {isLoggingIn ? (
                       <>
-                        <Loader2
-                          size={18}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={18} className="animate-spin" />
                         Logging in...
                       </>
                     ) : (
@@ -1389,6 +1990,18 @@ const LoginAuth = ({ isOpen, onClose }) => {
               )}
 
               {/* ================================= */}
+              {/* FORGOT PASSWORD FORM */}
+              {mode === "forgot" && (
+                <ForgotPasswordFlow
+                  initialEmail={email}
+                  showToast={showToast}
+                  onBackToLogin={(recoveredEmail) => {
+                    setEmail(recoveredEmail);
+                    switchMode("login");
+                  }}
+                />
+              )}
+
               {/* REGISTER FORM */}
               {/* ================================= */}
 
@@ -1409,51 +2022,37 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   </h2>
 
                   <p className="mb-4 text-sm text-gray-500">
-                    Share a few details and we&apos;ll send a one-time code to your
-                    email.
+                    Share a few details and we&apos;ll send a one-time code to
+                    your email.
                   </p>
 
                   {/* FIRST NAME + LAST NAME */}
 
                   <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <Field
-                      label="First name"
-                      required
-                      error={errors.firstName}
-                    >
+                    <Field label="First name" required error={errors.firstName}>
                       <input
                         type="text"
                         value={firstName}
                         onChange={(e) =>
                           setFieldValue(
                             "firstName",
-                            setFirstName
+                            setFirstName,
                           )(e.target.value)
                         }
                         placeholder="Enter first name"
-                        className={getInputClass(
-                          errors.firstName
-                        )}
+                        className={getInputClass(errors.firstName)}
                       />
                     </Field>
 
-                    <Field
-                      label="Last name"
-                      error={errors.lastName}
-                    >
+                    <Field label="Last name" error={errors.lastName}>
                       <input
                         type="text"
                         value={lastName}
                         onChange={(e) =>
-                          setFieldValue(
-                            "lastName",
-                            setLastName
-                          )(e.target.value)
+                          setFieldValue("lastName", setLastName)(e.target.value)
                         }
                         placeholder="Enter last name"
-                        className={getInputClass(
-                          errors.lastName
-                        )}
+                        className={getInputClass(errors.lastName)}
                       />
                     </Field>
                   </div>
@@ -1461,24 +2060,15 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   {/* EMAIL */}
 
                   <div className="mb-3">
-                    <Field
-                      label="Email ID"
-                      required
-                      error={errors.email}
-                    >
+                    <Field label="Email ID" required error={errors.email}>
                       <input
                         type="email"
                         value={email}
                         onChange={(e) =>
-                          setFieldValue(
-                            "email",
-                            setEmail
-                          )(e.target.value)
+                          setFieldValue("email", setEmail)(e.target.value)
                         }
                         placeholder="you@company.com"
-                        className={getInputClass(
-                          errors.email
-                        )}
+                        className={getInputClass(errors.email)}
                       />
                     </Field>
                   </div>
@@ -1486,15 +2076,16 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   {/* PASSWORD */}
 
                   <div className="mb-3 space-y-3">
-                    <Field
-                      label="Password"
-                      required
-                      error={errors.password}
-                    >
+                    <Field label="Password" required error={errors.password}>
                       <PasswordInput
                         value={password}
                         onChange={(value) => {
-                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          if (
+                            requestLock.current ||
+                            verifyLock.current ||
+                            completed.current
+                          )
+                            return;
                           setPassword(value);
                           clearError("password");
 
@@ -1504,9 +2095,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                         }}
                         placeholder="Enter password"
                         show={showPassword}
-                        onToggle={() =>
-                          setShowPassword(!showPassword)
-                        }
+                        onToggle={() => setShowPassword(!showPassword)}
                         error={errors.password}
                       />
                     </Field>
@@ -1519,16 +2108,19 @@ const LoginAuth = ({ isOpen, onClose }) => {
                       <PasswordInput
                         value={confirmedPassword}
                         onChange={(value) => {
-                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          if (
+                            requestLock.current ||
+                            verifyLock.current ||
+                            completed.current
+                          )
+                            return;
                           setConfirmedPassword(value);
                           clearError("confirmedPassword");
                         }}
                         placeholder="Confirm password"
                         show={showConfirmPassword}
                         onToggle={() =>
-                          setShowConfirmPassword(
-                            !showConfirmPassword
-                          )
+                          setShowConfirmPassword(!showConfirmPassword)
                         }
                         error={errors.confirmedPassword}
                       />
@@ -1548,7 +2140,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                         onChange={(value) =>
                           setFieldValue(
                             "industry_professional",
-                            setindustry_professional
+                            setindustry_professional,
                           )(value)
                         }
                         options={industryOptions}
@@ -1563,16 +2155,22 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
                   <div className="mb-4">
                     <label
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition ${errors.agreed
-                        ? "border border-red-300 bg-red-50"
-                        : "bg-gray-50"
-                        }`}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition ${
+                        errors.agreed
+                          ? "border border-red-300 bg-red-50"
+                          : "bg-gray-50"
+                      }`}
                     >
                       <input
                         type="checkbox"
                         checked={agreed}
                         onChange={(e) => {
-                          if (requestLock.current || verifyLock.current || completed.current) return;
+                          if (
+                            requestLock.current ||
+                            verifyLock.current ||
+                            completed.current
+                          )
+                            return;
                           setAgreed(e.target.checked);
                           clearError("agreed");
                         }}
@@ -1581,7 +2179,6 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
                       <span className="text-xs leading-5 text-gray-600">
                         I have read and agree to the AltDB{" "}
-
                         <button
                           type="button"
                           onClick={openLegal("disclaimer")}
@@ -1589,19 +2186,15 @@ const LoginAuth = ({ isOpen, onClose }) => {
                         >
                           Disclaimer
                         </button>
-
                         ,{" "}
-
                         <button
                           type="button"
                           onClick={openLegal("terms")}
                           className={linkClass}
                         >
-                          Terms of Use
+                          Terms and Conditions
                         </button>{" "}
-
                         &amp;{" "}
-
                         <button
                           type="button"
                           onClick={openLegal("privacy")}
@@ -1615,10 +2208,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
                     {errors.agreed && (
                       <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-600">
-                        <AlertCircle
-                          size={13}
-                          className="shrink-0"
-                        />
+                        <AlertCircle size={13} className="shrink-0" />
                         {errors.agreed}
                       </p>
                     )}
@@ -1634,10 +2224,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   >
                     {isSendingOtp ? (
                       <>
-                        <Loader2
-                          size={18}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={18} className="animate-spin" />
                         Sending OTP...
                       </>
                     ) : (
@@ -1675,9 +2262,14 @@ const LoginAuth = ({ isOpen, onClose }) => {
                     Registration Successful!
                   </h2>
                   <p className="mb-5 text-sm leading-6 text-gray-600">
-                    {toast?.message || "Your account has been created successfully."}
+                    {toast?.message ||
+                      "Your account has been created successfully."}
                   </p>
-                  <button type="button" onClick={handleClose} className={primaryBtn}>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className={primaryBtn}
+                  >
                     Close
                   </button>
                 </div>
@@ -1705,7 +2297,6 @@ const LoginAuth = ({ isOpen, onClose }) => {
 
                   <p className="mb-6 text-sm text-gray-500">
                     We&apos;ve sent a 4-digit OTP to{" "}
-
                     <strong className="break-all font-semibold text-gray-800">
                       {email}
                     </strong>
@@ -1734,20 +2325,16 @@ const LoginAuth = ({ isOpen, onClose }) => {
                           value={digit}
                           disabled={otpBusy}
                           onChange={(e) =>
-                            handleOtpChange(
-                              index,
-                              e.target.value
-                            )
+                            handleOtpChange(index, e.target.value)
                           }
-                          onKeyDown={(e) =>
-                            handleOtpKeyDown(index, e)
-                          }
-                          className={`h-14 w-14 rounded-xl border-2 text-center text-2xl font-semibold text-gray-900 outline-none transition focus:ring-4 sm:h-16 sm:w-16 ${otpError
-                            ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/10"
-                            : digit
-                              ? "border-[#2A57C4] bg-[#2A57C4]/5 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
-                              : "border-gray-300 bg-gray-50/60 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
-                            }`}
+                          onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                          className={`h-14 w-14 rounded-xl border-2 text-center text-2xl font-semibold text-gray-900 outline-none transition focus:ring-4 sm:h-16 sm:w-16 ${
+                            otpError
+                              ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/10"
+                              : digit
+                                ? "border-[#2A57C4] bg-[#2A57C4]/5 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                                : "border-gray-300 bg-gray-50/60 focus:border-[#2A57C4] focus:ring-[#2A57C4]/15"
+                          }`}
                         />
                       ))}
                     </div>
@@ -1774,10 +2361,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
                   >
                     {verifying ? (
                       <>
-                        <Loader2
-                          size={18}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={18} className="animate-spin" />
 
                         {mode === "register" && isSigningUp
                           ? "Creating Account..."
@@ -1798,7 +2382,10 @@ const LoginAuth = ({ isOpen, onClose }) => {
                       className={`${linkClass} inline-flex items-center gap-1 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline`}
                     >
                       {isResending ? (
-                        <><Loader2 size={14} className="animate-spin" /> Sending...</>
+                        <>
+                          <Loader2 size={14} className="animate-spin" />{" "}
+                          Sending...
+                        </>
                       ) : resendSeconds > 0 ? (
                         `Resend OTP (${resendSeconds}s)`
                       ) : (
@@ -1818,14 +2405,11 @@ const LoginAuth = ({ isOpen, onClose }) => {
                     >
                       <ArrowLeft size={16} />
 
-                      {mode === "login"
-                        ? "Back to Login"
-                        : "Change email"}
+                      {mode === "login" ? "Back to Login" : "Change email"}
                     </button>
                   </div>
                 </>
               )}
-
             </div>
           </div>
         </div>
@@ -1836,10 +2420,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
       {/* ================================= */}
 
       {showTerms && (
-        <LegalPopup
-          onClose={() => setShowTerms(false)}
-          label="Close Terms"
-        >
+        <LegalPopup onClose={() => setShowTerms(false)} label="Close Terms">
           <TremsandCondition
             isOpen={true}
             onClose={() => setShowTerms(false)}
@@ -1856,10 +2437,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
           onClose={() => setShowPrivacy(false)}
           label="Close Privacy Policy"
         >
-          <Privacypolicy
-            isOpen={true}
-            onClose={() => setShowPrivacy(false)}
-          />
+          <Privacypolicy isOpen={true} onClose={() => setShowPrivacy(false)} />
         </LegalPopup>
       )}
 
@@ -1872,10 +2450,7 @@ const LoginAuth = ({ isOpen, onClose }) => {
           onClose={() => setShowDisclaimer(false)}
           label="Close Disclaimer"
         >
-          <Disclamer
-            isOpen={true}
-            onClose={() => setShowDisclaimer(false)}
-          />
+          <Disclamer isOpen={true} onClose={() => setShowDisclaimer(false)} />
         </LegalPopup>
       )}
 
