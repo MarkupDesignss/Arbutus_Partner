@@ -12,6 +12,80 @@ import {
 import { useGetFundGraphDataQuery } from "../../Redux/api/publicApiSlice";
 import { AnnualizedReturnCanvas, ScatterDot, ScatterTooltip } from "./Graphpopus";
 
+const QUARTILE_PERIODS = ["1M", "YTD", "1Y", "3Y"];
+
+const normalizePeriod = (value) => {
+  const key = String(value ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s_-]+/g, "");
+  const aliases = {
+    "1M": "1M", "1MO": "1M", "1MONTH": "1M", "1MONTHS": "1M",
+    YTD: "YTD", YEARTODATE: "YTD",
+    "1Y": "1Y", "1YR": "1Y", "1YEAR": "1Y", "1YEARS": "1Y",
+    "3Y": "3Y", "3YR": "3Y", "3YEAR": "3Y", "3YEARS": "3Y",
+  };
+  return Object.prototype.hasOwnProperty.call(aliases, key) ? aliases[key] : null;
+};
+
+const toFiniteNumber = (value) => {
+  if (
+    value == null ||
+    !["number", "string"].includes(typeof value) ||
+    (typeof value === "string" && !value.trim())
+  ) return null;
+
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
+const formatReturn = (value) =>
+  Number.isFinite(value) ? value.toFixed(2) : "—";
+
+function buildAnnualizedData(annualized) {
+  const labels = Array.isArray(annualized?.x_axis?.values)
+    ? annualized.x_axis.values
+    : [];
+  const axis = annualized?.y_axis ?? {};
+  const fundVals = Array.isArray(axis.fund) ? axis.fund : [];
+  const meanVals = Array.isArray(axis.category_mean) ? axis.category_mean : [];
+  const byPeriod = new Map();
+
+  labels.forEach((label, i) => {
+    const period = normalizePeriod(label);
+    if (!period || byPeriod.has(period)) return;
+
+    byPeriod.set(period, {
+      period,
+      fund: toFiniteNumber(fundVals[i]),
+      mean: toFiniteNumber(meanVals[i]),
+    });
+  });
+
+  const quartileBands = {};
+  Object.entries(axis.quartile_bands ?? {}).forEach(([label, band]) => {
+    const period = normalizePeriod(label);
+    if (!period || !band || typeof band !== "object") return;
+
+    quartileBands[period] = {
+      min: toFiniteNumber(band.min),
+      q1: toFiniteNumber(band.q1),
+      q2: toFiniteNumber(band.q2),
+      q3: toFiniteNumber(band.q3),
+      max: toFiniteNumber(band.max),
+    };
+  });
+
+  return {
+    // Preserve the client's required order even if API periods arrive shuffled.
+    // Never relabel an old 3M/2Y return as 1M/YTD or substitute a missing value.
+    barData: QUARTILE_PERIODS.map((period) =>
+      byPeriod.get(period) ?? { period, fund: null, mean: null }
+    ),
+    quartileBands,
+  };
+}
+
 export default function FundPerformance({ fund, printableMode = false }) {
   const [sortConfig, setSortConfig] = useState({
     key: null,
@@ -32,28 +106,15 @@ export default function FundPerformance({ fund, printableMode = false }) {
 
   const data = apiResponse?.data ?? null;
 
-  const barData = useMemo(() => {
-    const labels = data?.annualized_returns?.x_axis?.values ?? [];
-    const fundVals = data?.annualized_returns?.y_axis?.fund ?? [];
-    const meanVals = data?.annualized_returns?.y_axis?.category_mean ?? [];
-
-    return labels.map((label, i) => ({
-      period: String(label),
-      mean: Number(meanVals[i] ?? 0),
-      fund: Number(fundVals[i] ?? 0),
-    }));
-  }, [data]);
-
-  const quartileBands = useMemo(
-    () => data?.annualized_returns?.y_axis?.quartile_bands ?? {},
+  const { barData, quartileBands } = useMemo(
+    () => buildAnnualizedData(data?.annualized_returns),
     [data]
   );
 
-  const yMin = Number(data?.annualized_returns?.y_axis?.min ?? -10);
-  const yMax = Number(data?.annualized_returns?.y_axis?.max ?? 120);
-  const annualizedTickInterval = Number(
-    data?.annualized_returns?.y_axis?.tickInterval ?? 20
-  );
+  const yMin = toFiniteNumber(data?.annualized_returns?.y_axis?.min) ?? -10;
+  const yMax = toFiniteNumber(data?.annualized_returns?.y_axis?.max) ?? 120;
+  const annualizedTickInterval =
+    toFiniteNumber(data?.annualized_returns?.y_axis?.tickInterval) ?? 20;
 
   const rr = data?.risk_return;
   const xMin = Number(rr?.x_axis?.min ?? 0);
@@ -169,11 +230,16 @@ export default function FundPerformance({ fund, printableMode = false }) {
         return 0;
       }
 
-      if (typeof aVal === 'string') {
-        return sortConfig.direction === 'asc'
-          ? aVal.localeCompare(bVal)
-          : bVal.localeCompare(aVal);
+      if (sortConfig.key === 'period') {
+        const difference =
+          QUARTILE_PERIODS.indexOf(aVal) - QUARTILE_PERIODS.indexOf(bVal);
+        return sortConfig.direction === 'asc' ? difference : -difference;
       }
+
+      // Unavailable values remain last for either sort direction.
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
 
       return sortConfig.direction === 'asc' ? aVal - bVal : bVal - aVal;
     });
@@ -406,7 +472,7 @@ export default function FundPerformance({ fund, printableMode = false }) {
                             color: "#334155",
                           }}
                         >
-                          {it.mean.toFixed(2)}
+                          {formatReturn(it.mean)}
                         </td>
                       ))}
                     </tr>
@@ -453,7 +519,7 @@ export default function FundPerformance({ fund, printableMode = false }) {
                             color: "#c8483f",
                           }}
                         >
-                          {it.fund.toFixed(2)}
+                          {formatReturn(it.fund)}
                         </td>
                       ))}
                     </tr>

@@ -1,5 +1,11 @@
 import React, { useRef, useEffect } from "react";
 
+const isNumber = (value) =>
+  typeof value === "number" && Number.isFinite(value);
+
+const formatPercent = (value) =>
+  isNumber(value) ? `${value.toFixed(2)}%` : "—";
+
 export const ScatterTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
   const p = payload[0]?.payload;
@@ -55,25 +61,38 @@ export const BarTooltipBox = ({
   period,
   mean,
   fund,
+  band,
+  containerWidth,
+  containerHeight,
 }) => {
   if (!visible) return null;
 
-  const TOOLTIP_WIDTH = 170;
+  const availableWidth = containerWidth || window.innerWidth;
+  const availableHeight = containerHeight || 340;
+  const TOOLTIP_WIDTH = Math.min(210, Math.max(0, availableWidth - 16));
+  const hasBand = band && ["min", "q1", "q2", "q3", "max"].some(
+    (key) => isNumber(band[key])
+  );
+  const estimatedHeight = hasBand ? 240 : 100;
 
   let left = x + 14;
-
-  if (left + TOOLTIP_WIDTH > window.innerWidth) {
+  if (left + TOOLTIP_WIDTH > availableWidth) {
     left = x - TOOLTIP_WIDTH - 14;
   }
+  left = Math.max(8, Math.min(left, availableWidth - TOOLTIP_WIDTH - 8));
+  const top = Math.max(
+    8,
+    Math.min(y + 12, availableHeight - estimatedHeight - 8)
+  );
 
   return (
     <div
       style={{
         position: "absolute",
         left,
-        top: Math.max(15, y - 20),
-        transform: "translateY(-100%)",
+        top,
         width: TOOLTIP_WIDTH,
+        boxSizing: "border-box",
         background: "#172033",
         color: "#fff",
         borderRadius: 10,
@@ -110,7 +129,7 @@ export const BarTooltipBox = ({
           }}
         />
         <span style={{ fontSize: 14 }}>
-          Mean : {Number(mean).toFixed(2)}%
+          Mean : {formatPercent(mean)}
         </span>
       </div>
 
@@ -130,9 +149,33 @@ export const BarTooltipBox = ({
           }}
         />
         <span style={{ fontSize: 14 }}>
-          Fund : {Number(fund).toFixed(2)}%
+          Fund : {formatPercent(fund)}
         </span>
       </div>
+      {hasBand && (
+        <div
+          style={{
+            marginTop: 10,
+            paddingTop: 8,
+            borderTop: "1px solid #475569",
+            fontSize: 12,
+            lineHeight: 1.7,
+          }}
+        >
+          {[
+            ["Min", "min"],
+            ["Q1 (25%)", "q1"],
+            ["Median (Q2)", "q2"],
+            ["Q3 (75%)", "q3"],
+            ["Max", "max"],
+          ].map(([label, key]) => (
+            <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <span>{label}</span>
+              <span>{formatPercent(band[key])}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -153,8 +196,8 @@ export const AnnualizedReturnCanvas = ({
     x: 0,
     y: 0,
     period: "",
-    mean: 0,
-    fund: 0,
+    mean: null,
+    fund: null,
   });
 
   const hitRectsRef = useRef([]);
@@ -183,7 +226,8 @@ export const AnnualizedReturnCanvas = ({
     const chartH = H - PADDING.top - PADDING.bottom;
 
     const n = barData.length;
-    if (!n) return;
+    hitRectsRef.current = [];
+    if (!n || chartW <= 0 || chartH <= 0) return;
 
     // yMin should be 0 or close to 0 for bars to start from axis
     const effectiveYMin = Math.min(0, yMin);
@@ -196,7 +240,6 @@ export const AnnualizedReturnCanvas = ({
 
     const colW = chartW / n;
     const barW = colW * 0.42;
-    hitRectsRef.current = [];
 
     // ── Y axis labels ──────────────────────────────────────────────────
     const step = Number(yTickInterval) > 0 ? Number(yTickInterval) : 5;
@@ -231,68 +274,57 @@ export const AnnualizedReturnCanvas = ({
       const q = quartileBands[item.period] || {};
       const bLeft = cx - barW / 2;
 
-      // Get values, ensuring they're relative to 0
-      const minVal = q.min != null ? q.min : 0;
-      const maxVal = q.max != null ? q.max : 0;
-      const q1Val = q.q1 != null ? q.q1 : 0;
-      const q3Val = q.q3 != null ? q.q3 : 0;
-      const q2Val = q.q2 != null ? q.q2 : 0;
+      // Draw each quartile from its actual API values, including negatives.
+      // The fund return and the zero axis must not determine box boundaries.
+      const { min, q1, q2, q3, max } = q;
 
-      // Calculate Y positions relative to axis
-      const yMaxPos = toY(Math.max(maxVal, 0));
-      const yQ3Pos = toY(Math.max(q3Val, 0));
-      const yQ2Pos = toY(q2Val);
+      const hasRange = isNumber(min) && isNumber(max) && min <= max;
+      const hasIQR = isNumber(q1) && isNumber(q3) && q1 <= q3;
 
-      // ✅ Bar bottom: normally the axis (y=0), but if the fund (red dot)
-      // is negative, the bar extends DOWN until the red dot.
-      const fundVal = Number(item.fund) || 0;
-      const bottomPos = fundVal < 0 ? toY(fundVal) : axisY;
+      // Light full-range box: category minimum to category maximum.
+      if (hasRange) {
+        const top = toY(max);
+        const bottom = toY(min);
+        const height = bottom - top;
 
-      // Full range box
-      if (q.min != null && q.max != null) {
-        const boxTop = yMaxPos;
-        const boxBottom = bottomPos;
-        const boxHeight = boxBottom - boxTop;
+        ctx.fillStyle = "rgba(173,216,230,0.25)";
+        ctx.strokeStyle = "#93c8d8";
+        ctx.lineWidth = 0.8;
+        if (height > 0) ctx.fillRect(bLeft, top, barW, height);
+        ctx.strokeRect(bLeft, top, barW, height);
 
-        if (boxHeight > 0) {
-          ctx.fillStyle = "rgba(173,216,230,0.25)";
-          ctx.strokeStyle = "#93c8d8";
-          ctx.lineWidth = 0.8;
-          ctx.fillRect(bLeft, boxTop, barW, boxHeight);
-          ctx.strokeRect(bLeft, boxTop, barW, boxHeight);
-
-          // Whiskers at top
-          ctx.strokeStyle = "#7ab8cc";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(cx - barW / 4, boxTop);
-          ctx.lineTo(cx + barW / 4, boxTop);
-          ctx.stroke();
-        }
+        // Minimum and maximum end caps.
+        ctx.strokeStyle = "#7ab8cc";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - barW / 4, top);
+        ctx.lineTo(cx + barW / 4, top);
+        ctx.moveTo(cx - barW / 4, bottom);
+        ctx.lineTo(cx + barW / 4, bottom);
+        ctx.stroke();
       }
 
-      // IQR box
-      if (q.q1 != null && q.q3 != null) {
-        const boxTop = yQ3Pos;
-        const boxBottom = bottomPos;
-        const boxHeight = boxBottom - boxTop;
+      // Darker interquartile box: 25th to 75th percentile.
+      if (hasIQR) {
+        const top = toY(q3);
+        const bottom = toY(q1);
+        const height = bottom - top;
 
-        if (boxHeight > 0) {
-          ctx.fillStyle = "rgba(135,200,218,0.45)";
-          ctx.strokeStyle = "#6aafca";
-          ctx.lineWidth = 0.8;
-          ctx.fillRect(bLeft, boxTop, barW, boxHeight);
-          ctx.strokeRect(bLeft, boxTop, barW, boxHeight);
-        }
+        ctx.fillStyle = "rgba(135,200,218,0.45)";
+        ctx.strokeStyle = "#6aafca";
+        ctx.lineWidth = 0.8;
+        if (height > 0) ctx.fillRect(bLeft, top, barW, height);
+        ctx.strokeRect(bLeft, top, barW, height);
       }
 
-      // Mean line
-      if (q.q2 != null) {
+      // Q2 is the median, not the category mean.
+      if (isNumber(q2)) {
+        const medianY = toY(q2);
         ctx.strokeStyle = "#3a95af";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(bLeft, yQ2Pos);
-        ctx.lineTo(bLeft + barW, yQ2Pos);
+        ctx.moveTo(bLeft, medianY);
+        ctx.lineTo(bLeft + barW, medianY);
         ctx.stroke();
       }
 
@@ -305,6 +337,7 @@ export const AnnualizedReturnCanvas = ({
         period: item.period,
         mean: item.mean,
         fund: item.fund,
+        band: q,
       });
 
       // ✅ X axis label — placed at the bottom of the chart so it never
@@ -321,16 +354,23 @@ export const AnnualizedReturnCanvas = ({
     ctx.lineWidth = 2;
     ctx.setLineDash([]);
     ctx.beginPath();
+    let previousMeanAvailable = false;
     barData.forEach((item, i) => {
+      if (!isNumber(item.mean)) {
+        previousMeanAvailable = false;
+        return;
+      }
       const cx = PADDING.left + (i + 0.5) * colW;
       const py = toY(item.mean);
-      if (i === 0) ctx.moveTo(cx, py);
+      if (!previousMeanAvailable) ctx.moveTo(cx, py);
       else ctx.lineTo(cx, py);
+      previousMeanAvailable = true;
     });
     ctx.stroke();
 
     // Mean dots
     barData.forEach((item, i) => {
+      if (!isNumber(item.mean)) return;
       const cx = PADDING.left + (i + 0.5) * colW;
       const py = toY(item.mean);
       ctx.beginPath();
@@ -341,6 +381,7 @@ export const AnnualizedReturnCanvas = ({
 
     // Red fund dots
     barData.forEach((item, i) => {
+      if (!isNumber(item.fund)) return;
       const cx = PADDING.left + (i + 0.5) * colW;
       const py = toY(item.fund);
       ctx.beginPath();
@@ -398,6 +439,7 @@ export const AnnualizedReturnCanvas = ({
         period: hit.period,
         mean: hit.mean,
         fund: hit.fund,
+        band: hit.band,
       });
     } else {
       setTooltip((t) => ({ ...t, visible: false }));
@@ -426,7 +468,11 @@ export const AnnualizedReturnCanvas = ({
         role="img"
         aria-label="Annualized return chart showing quartile boxes, fund dots, and mean line"
       />
-      <BarTooltipBox {...tooltip} />
+      <BarTooltipBox
+        {...tooltip}
+        containerWidth={sizeRef.current.w}
+        containerHeight={sizeRef.current.h}
+      />
     </div>
   );
 };
