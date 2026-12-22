@@ -174,108 +174,86 @@ const HeroSection = ({
   const contactUrl = getContactLink(socialLinks, perspective);
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#0b1d33]">
-      <div className="grid w-full grid-cols-1 lg:grid-cols-[46%_54%]">
-        {/* Banner */}
-        <div className="relative order-1 h-[320px] w-full min-w-0 overflow-hidden bg-[#dce7f2] sm:h-[440px] lg:order-2 lg:h-[680px]">
-          {bannerUrl ? (
-            <>
-              <motion.img
-                src={bannerUrl}
-                alt={`${name || "Member"} banner`}
-                initial={{ scale: 1.12, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 1.3, ease: EASE }}
-                className="absolute inset-0 block h-full w-full object-cover object-top"
-                loading="eager"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1d33]/70 via-transparent to-transparent lg:hidden" />
-              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-48 bg-gradient-to-r from-[#0b1d33] to-transparent lg:block" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0b1d33]/50 to-transparent" />
-            </>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1a3a63] to-[#0b1d33] text-[#7290b2]">
-              <Globe2 size={80} strokeWidth={1} />
-            </div>
-          )}
-
-          {location && (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.5 }}
-              className="absolute bottom-5 right-5 hidden items-center gap-2 rounded-full border border-white/25 bg-[#0b1d33]/55 px-4 py-2 text-xs font-medium text-white backdrop-blur-md sm:inline-flex lg:bottom-8 lg:right-8"
-            >
-              <MapPin size={14} className="text-[#7bb2ff]" />
-              {getDisplayText(location)}
-            </motion.div>
-          )}
+    <section className="relative flex min-h-[600px] w-full items-center overflow-hidden bg-[#0b1d33] lg:min-h-[620px]">
+      {/* Full width banner */}
+      {bannerUrl ? (
+        <motion.img
+          src={bannerUrl}
+          alt={`${name || "Member"} banner`}
+          initial={{ scale: 1.08, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 1.3, ease: EASE }}
+          className="absolute inset-0 block h-full w-full object-cover object-center"
+          loading="eager"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-end bg-gradient-to-br from-[#1a3a63] to-[#0b1d33] pr-[15%] text-[#7290b2]">
+          <Globe2 size={120} strokeWidth={1} />
         </div>
+      )}
 
-        {/* Content */}
-        <div className="relative order-2 flex min-w-0 items-center overflow-hidden bg-gradient-to-br from-[#0b1d33] via-[#0e2742] to-[#133660] px-6 py-14 sm:px-10 sm:py-16 lg:order-1 lg:min-h-[680px] lg:px-12 xl:px-16">
-          <div className="pointer-events-none absolute inset-0" style={DOT_DARK} />
-          <motion.div
-            animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute -left-24 -top-24 h-[380px] w-[380px] rounded-full bg-blue-500/15 blur-3xl"
-          />
-          <div className="pointer-events-none absolute -bottom-32 right-0 h-[300px] w-[300px] rounded-full bg-sky-400/10 blur-3xl" />
+      {/* Overlay: sirf text ke peeche halka shade */}
+      <div className="pointer-events-none absolute inset-0 bg-[#0b1d33]/65 lg:bg-transparent lg:bg-gradient-to-r lg:from-[#0b1d33]/90 lg:via-[#0b1d33]/45 lg:via-35% lg:to-transparent lg:to-60%" />
 
-          <motion.div variants={heroStagger} initial="hidden" animate="show" className="relative z-10 w-full max-w-[600px]">
-            <motion.div variants={heroItem} className="mb-8 flex flex-wrap items-center gap-3">
-              {logoUrl && (
-                <div className="flex min-h-[60px] max-w-[220px] items-center justify-center rounded-xl bg-white px-5 py-2.5 shadow-xl shadow-black/20 ring-1 ring-white/60">
-                  <img src={logoUrl} alt={`${name || "Member"} logo`} className="max-h-[46px] max-w-[175px] object-contain" />
-                </div>
-              )}
-              {tagline && (
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#7bb2ff]/40 bg-[#7bb2ff]/10 px-4 py-2 text-[11px] font-semibold tracking-[0.1em] text-[#cfe2ff]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#7bb2ff]" />
-                  {tagline}
-                </span>
-              )}
-            </motion.div>
-
-            <motion.h1 variants={heroItem} className="max-w-[620px] break-words text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px] lg:text-[46px] xl:text-[54px]">
-              {name}
-            </motion.h1>
-
-            {(category || location) && (
-              <motion.div variants={heroItem} className="mt-6 flex flex-wrap items-center gap-3 text-[13px] font-medium text-blue-100">
-                {category && (
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-1.5 ring-1 ring-white/10">
-                    <BriefcaseBusiness size={15} className="text-[#7bb2ff]" />
-                    {getDisplayText(category)}
-                  </span>
-                )}
-                {location && (
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-white/[0.07] px-3 py-1.5 ring-1 ring-white/10 sm:hidden">
-                    <MapPin size={15} className="text-[#7bb2ff]" />
-                    {getDisplayText(location)}
-                  </span>
-                )}
-              </motion.div>
+      {/* Content */}
+      <div className="relative z-10 w-full px-6 pb-20 pt-10 sm:px-10 lg:px-12 lg:py-10 xl:px-16">
+        <motion.div variants={heroStagger} initial="hidden" animate="show" className="w-full max-w-[600px]">
+          <motion.div variants={heroItem} className="mb-6 flex flex-wrap items-center gap-3">
+            {logoUrl && (
+              <div className="flex min-h-[60px] max-w-[220px] items-center justify-center rounded-xl bg-white px-5 py-2.5 shadow-xl shadow-black/20 ring-1 ring-white/60">
+                <img src={logoUrl} alt={`${name || "Member"} logo`} className="max-h-[46px] max-w-[175px] object-contain" />
+              </div>
             )}
-
-            {description && (
-              <motion.p variants={heroItem} className="mt-7 max-w-[540px] border-l-2 border-[#7bb2ff]/50 pl-5 text-[15px] leading-[1.85] text-[#d4dfeb] sm:text-base">
-                {description}
-              </motion.p>
+            {tagline && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#7bb2ff]/40 bg-[#0b1d33]/50 px-4 py-2 text-[11px] font-semibold tracking-[0.1em] text-[#cfe2ff]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7bb2ff]" />
+                {tagline}
+              </span>
             )}
-
-            <motion.div variants={heroItem} className="mt-9 flex flex-wrap items-center gap-3">
-              <ActionButton href={twitterLink} icon={XIcon}>Twitter</ActionButton>
-              <ActionButton href={linkedinLink} icon={Linkedin}>LinkedIn</ActionButton>
-              <ActionButton href={contactUrl} icon={Mail} primary>Contact Us</ActionButton>
-            </motion.div>
           </motion.div>
-        </div>
+
+          <motion.h1 variants={heroItem} className="max-w-[620px] break-words text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white drop-shadow-lg sm:text-[42px] lg:text-[46px] xl:text-[54px]">
+            {name}
+          </motion.h1>
+
+          {category && (
+            <motion.div variants={heroItem} className="mt-5 flex flex-wrap items-center gap-3 text-[13px] font-medium text-blue-100">
+              <span className="inline-flex items-center gap-2 rounded-lg bg-[#0b1d33]/50 px-3 py-1.5 ring-1 ring-white/10">
+                <BriefcaseBusiness size={15} className="text-[#7bb2ff]" />
+                {getDisplayText(category)}
+              </span>
+            </motion.div>
+          )}
+
+          {description && (
+            <motion.p variants={heroItem} className="mt-6 max-w-[540px] border-l-2 border-[#7bb2ff]/50 pl-5 text-[15px] leading-[1.8] text-white drop-shadow-md sm:text-base">
+              {description}
+            </motion.p>
+          )}
+
+          <motion.div variants={heroItem} className="mt-7 flex flex-wrap items-center gap-3">
+            <ActionButton href={twitterLink} icon={XIcon}>Twitter</ActionButton>
+            <ActionButton href={linkedinLink} icon={Linkedin}>LinkedIn</ActionButton>
+            <ActionButton href={contactUrl} icon={Mail} primary>Contact Us</ActionButton>
+          </motion.div>
+        </motion.div>
       </div>
+
+      {/* Right bottom location */}
+      {location && (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8, duration: 0.5 }}
+          className="absolute bottom-5 right-5 z-10 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#0b1d33]/70 px-4 py-2 text-xs font-medium text-white lg:bottom-8 lg:right-8"
+        >
+          <MapPin size={14} className="text-[#7bb2ff]" />
+          {getDisplayText(location)}
+        </motion.div>
+      )}
     </section>
   );
 };
-
 /* ================= EXPERTISE ================= */
 
 const ICON_STYLES = [
@@ -388,53 +366,80 @@ const ExpertiseSection = ({ expertises = [] }) => {
 
 /* ================= PERSPECTIVE ================= */
 
+
 const PerspectiveSection = ({ perspective = {}, socialLinks = {} }) => {
   if (!perspective?.title) return null;
 
-  const images = Array.isArray(perspective?.images) ? perspective.images : [];
+  const images = Array.isArray(perspective?.images)
+    ? perspective.images
+    : [];
+
   const image = images[0] || null;
   const ctaUrl = getContactLink(socialLinks, perspective);
 
   return (
     <section className="overflow-hidden bg-white py-20 sm:py-24 lg:py-28">
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-12">
+
+        {/* Image Section */}
         <Reveal x={-50} y={0} className="relative mx-3 sm:mx-0">
+
           <div className="absolute -bottom-4 -left-4 h-full w-full rounded-[28px] border-2 border-[#bcd3f7] sm:-bottom-6 sm:-left-6" />
+
           <div className="absolute -right-6 -top-6 hidden h-28 w-28 rounded-full bg-[#eaf2ff] sm:block" />
-          <div className="relative overflow-hidden rounded-[28px] bg-[#e8eff8] shadow-[0_30px_70px_rgba(25,48,76,0.18)]">
-            <div className="aspect-[5/4]">
-              {image ? (
-                <img src={image} alt={perspective.title} className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
-              ) : (
-                <div className="flex h-full items-center justify-center text-[#6a8ebd]">
-                  <Globe2 size={80} strokeWidth={1} />
-                </div>
-              )}
-            </div>
+
+          <div className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_30px_70px_rgba(25,48,76,0.18)]">
+
+            {image ? (
+              <img
+                src={image}
+                alt={perspective.title}
+                className="block h-auto w-full object-contain"
+              />
+            ) : (
+              <div className="flex aspect-[5/4] items-center justify-center text-[#6a8ebd]">
+                <Globe2 size={80} strokeWidth={1} />
+              </div>
+            )}
+
           </div>
         </Reveal>
 
+        {/* Content Section */}
         <Reveal x={50} y={0} delay={0.15}>
-          <Kicker>{perspective?.label || "Our Perspective"}</Kicker>
-          <h2 className="text-3xl font-bold leading-[1.15] tracking-tight text-[#0f2239] sm:text-[40px]">{perspective.title}</h2>
+          <Kicker>
+            {perspective?.label || "Our Perspective"}
+          </Kicker>
+
+          <h2 className="text-3xl font-bold leading-[1.15] tracking-tight text-[#0f2239] sm:text-[40px]">
+            {perspective.title}
+          </h2>
+
           {perspective.description && (
             <p className="mt-6 max-w-[560px] whitespace-pre-line text-base leading-[1.9] text-[#5a6b7f]">
               {perspective.description}
             </p>
           )}
+
           <a
             href={ctaUrl}
             {...getExternalProps(ctaUrl)}
             className={`group mt-9 inline-flex items-center gap-3 rounded-xl bg-gradient-to-br from-[#2d6fe0] to-[#194da8] px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-blue-900/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl ${FOCUS}`}
           >
             {perspective?.cta_text || "Contact Us"}
-            <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
+
+            <ArrowRight
+              size={17}
+              className="transition-transform duration-200 group-hover:translate-x-1"
+            />
           </a>
         </Reveal>
+
       </div>
     </section>
   );
 };
+
 
 /* ================= ARTICLES ================= */
 

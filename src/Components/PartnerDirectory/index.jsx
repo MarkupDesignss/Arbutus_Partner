@@ -275,10 +275,9 @@ const PartnerCard = ({ partner }) => {
               ) ||
               FALLBACK_CARD_IMAGE
             }
-            alt={`${
-              partner?.name ||
+            alt={`${partner?.name ||
               "Partner"
-            } logo`}
+              } logo`}
             initial={{
               scale: 1,
             }}
@@ -325,10 +324,9 @@ const PartnerCard = ({ partner }) => {
               ) ||
               FALLBACK_CARD_IMAGE
             }
-            alt={`${
-              partner?.name ||
+            alt={`${partner?.name ||
               "Partner"
-            } logo`}
+              } logo`}
             initial={{
               scale: 1,
             }}
@@ -491,10 +489,9 @@ const PartnerCard = ({ partner }) => {
                 transition-all
                 hover:border-[#B8C7E8]
                 hover:bg-[#F8FAFF]
-                ${
-                  hasWebsite
-                    ? "cursor-pointer"
-                    : "cursor-not-allowed opacity-50"
+                ${hasWebsite
+                  ? "cursor-pointer"
+                  : "cursor-not-allowed opacity-50"
                 }
               `}
             >
@@ -619,10 +616,9 @@ const PartnerCard = ({ partner }) => {
               font-normal
               text-white
               transition-colors
-              ${
-                hasWebsite
-                  ? "cursor-pointer hover:bg-[#2852B5]"
-                  : "cursor-not-allowed opacity-50"
+              ${hasWebsite
+                ? "cursor-pointer hover:bg-[#2852B5]"
+                : "cursor-not-allowed opacity-50"
               }
             `}
           >
@@ -764,11 +760,10 @@ const Pagination = ({
           transition-all
           duration-200
 
-          ${
-            currentPage === 1 ||
+          ${currentPage === 1 ||
             isFetching
-              ? "cursor-not-allowed opacity-40"
-              : "cursor-pointer hover:border-[#cdd7ec] hover:bg-[#f6f8fd]"
+            ? "cursor-not-allowed opacity-40"
+            : "cursor-pointer hover:border-[#cdd7ec] hover:bg-[#f6f8fd]"
           }
         `}
       >
@@ -802,12 +797,11 @@ const Pagination = ({
             transition-all
             duration-200
 
-            ${
-              currentPage === page
-                ? "cursor-default border-[#315dcc] bg-[#315dcc] text-white shadow-[0_4px_12px_rgba(49,93,204,0.18)]"
-                : isFetching
-                  ? "cursor-not-allowed border-[#E3E3E3] bg-white text-[#555555] opacity-50"
-                  : "cursor-pointer border-[#E3E3E3] bg-white text-[#555555] hover:border-[#cdd7ec] hover:bg-[#f6f8fd] hover:text-[#315dcc]"
+            ${currentPage === page
+              ? "cursor-default border-[#315dcc] bg-[#315dcc] text-white shadow-[0_4px_12px_rgba(49,93,204,0.18)]"
+              : isFetching
+                ? "cursor-not-allowed border-[#E3E3E3] bg-white text-[#555555] opacity-50"
+                : "cursor-pointer border-[#E3E3E3] bg-white text-[#555555] hover:border-[#cdd7ec] hover:bg-[#f6f8fd] hover:text-[#315dcc]"
             }
           `}
         >
@@ -843,11 +837,10 @@ const Pagination = ({
           transition-all
           duration-200
 
-          ${
-            currentPage === lastPage ||
+          ${currentPage === lastPage ||
             isFetching
-              ? "cursor-not-allowed opacity-40"
-              : "cursor-pointer hover:border-[#cdd7ec] hover:bg-[#f6f8fd]"
+            ? "cursor-not-allowed opacity-40"
+            : "cursor-pointer hover:border-[#cdd7ec] hover:bg-[#f6f8fd]"
           }
         `}
       >
@@ -914,7 +907,7 @@ const PartnerDirectory = () => {
   const {
     data: webBannerResponse,
     isLoading:
-      isBannerLoading,
+    isBannerLoading,
   } =
     useGetWebBannersQuery();
 
@@ -998,7 +991,7 @@ const PartnerDirectory = () => {
   const apiCurrentPage =
     Number(
       pagination?.current_page ||
-        currentPage,
+      currentPage,
     );
 
   /* ==========================================================================
@@ -1084,11 +1077,11 @@ const PartnerDirectory = () => {
           (a, b) =>
             Number(
               a?.display_order ||
-                0,
+              0,
             ) -
             Number(
               b?.display_order ||
-                0,
+              0,
             ),
         );
       }
@@ -1290,210 +1283,190 @@ const PartnerDirectory = () => {
           HERO
       ========================================================================= */}
 
+
       <section
         className="
-          relative
-          flex
-          min-h-[242px]
-          w-full
-          items-center
-          overflow-hidden
-          bg-[#F9F9F9]
-        "
+    relative
+    flex
+    min-h-[242px]
+    w-full
+    items-center
+    overflow-hidden
+    bg-[#F9F9F9]
+  "
       >
         {/* RIGHT HERO IMAGE */}
-
         <motion.div
           initial="hidden"
           animate="visible"
-          variants={
-            heroImageVariants
-          }
+          variants={heroImageVariants}
           className="
-            absolute
-            right-0
-            top-0
-            h-full
-            w-[56%]
-            overflow-hidden
-          "
+      absolute
+      right-0
+      top-0
+      h-full
+      w-full
+      overflow-hidden
+      sm:w-[65%]
+      lg:w-[56%]
+    "
         >
           <motion.img
             src={heroImage}
-            alt={
-              heroTitle ||
-              "Partner Directory"
-            }
-            initial={{
-              scale: 1.05,
-            }}
-            animate={{
-              scale: 1,
-            }}
+            alt={heroTitle || "Partner Directory"}
+            initial={{ scale: 1.05 }}
+            animate={{ scale: 1 }}
             transition={{
               duration: 1.25,
               ease: "easeOut",
             }}
             className="
-              absolute
-              inset-0
-              h-full
-              w-full
-              object-cover
-              object-center
-            "
+        absolute
+        inset-0
+        h-full
+        w-full
+        object-cover
+        object-center
+      "
             onError={(e) => {
-              e.currentTarget.src =
-                FALLBACK_HERO_IMAGE;
+              e.currentTarget.src = FALLBACK_HERO_IMAGE;
             }}
           />
 
-          {/* IMAGE FADE */}
+          {/* WHITE BLUR OVERLAY */}
+          <div
+            className="
+        absolute
+        inset-0
+        backdrop-blur-[2px]
+        bg-white/20
+      "
+          />
+
+          {/* LEFT WHITE FADE */}
+          <div
+            className="
+        absolute
+        inset-0
+        bg-gradient-to-r
+        from-[#F9F9F9]
+        via-[#F9F9F9]/90
+        via-40%
+        to-transparent
+      "
+          />
+
+          {/* TOP AND BOTTOM SOFT WHITE BLUR */}
+          <div
+            className="
+        absolute
+        inset-x-0
+        top-0
+        h-12
+        bg-gradient-to-b
+        from-white/50
+        to-transparent
+      "
+          />
 
           <div
             className="
-              absolute
-              inset-0
-              bg-gradient-to-r
-              from-[#F9F9F9]
-              via-[#F9F9F9]/80
-              to-transparent
-            "
+        absolute
+        inset-x-0
+        bottom-0
+        h-12
+        bg-gradient-to-t
+        from-white/50
+        to-transparent
+      "
           />
         </motion.div>
 
         {/* HERO CONTENT */}
-
         <div
           className={`
-            relative
-            z-10
-            mx-auto
-            flex
-            w-full
-            ${PAGE_MAX_WIDTH}
-            items-center
-            justify-between
-            px-6
-            lg:px-0
-          `}
+      relative
+      z-10
+      mx-auto
+      flex
+      w-full
+      ${PAGE_MAX_WIDTH}
+      items-center
+      justify-between
+      px-6
+      lg:px-0
+    `}
         >
-          {/* LEFT */}
-
+          {/* LEFT CONTENT */}
           <motion.div
-            variants={
-              fadeUpVariants
-            }
+            variants={fadeUpVariants}
             className="
-              w-full
-              py-[28px]
-              lg:w-[50%]
-            "
+        w-full
+        py-[28px]
+        lg:w-[50%]
+      "
           >
             {/* LABEL */}
-
             <motion.div
-              variants={
-                heroTextVariants
-              }
+              variants={heroTextVariants}
               className="
-                mb-[18px]
-                flex
-                items-center
-                gap-[12px]
-              "
+          mb-[18px]
+          flex
+          items-center
+          gap-[12px]
+        "
             >
               <span
                 className="
-                  whitespace-nowrap
-                  text-[13px]
-                  font-semibold
-                  uppercase
-                  tracking-[0.05em]
-                  text-[#36434a]
-                "
+            whitespace-nowrap
+            text-[13px]
+            font-semibold
+            uppercase
+            tracking-[0.05em]
+            text-[#36434a]
+          "
               >
                 {heroLabel}
               </span>
 
-              <span
-                className="
-                  h-[1px]
-                  w-[50px]
-                  bg-[#d9dde0]
-                "
-              />
+              <span className="h-[1px] w-[50px] bg-[#d9dde0]" />
             </motion.div>
 
             {/* TITLE */}
-
             <motion.h1
-              variants={
-                heroTextVariants
-              }
+              variants={heroTextVariants}
               className="
-                mb-[20px]
-                max-w-[550px]
-                text-[32px]
-                font-semibold
-                leading-[1.12]
-                tracking-[-0.02em]
-                text-[#111111]
-                sm:text-[36px]
-                lg:text-[36px]
-              "
+          mb-[20px]
+          max-w-[550px]
+          text-[32px]
+          font-semibold
+          leading-[1.12]
+          tracking-[-0.02em]
+          text-[#111111]
+          sm:text-[36px]
+          lg:text-[36px]
+        "
             >
               {heroTitle}
             </motion.h1>
 
             {/* HERO PILLS */}
-
             <motion.div
-              variants={
-                containerVariants
-              }
-              className="
-                flex
-                flex-wrap
-                items-center
-                gap-[16px]
-              "
+              variants={containerVariants}
+              className="flex flex-wrap items-center gap-[16px]"
             >
               {/* INSIGHTS */}
-
               <motion.div
-                variants={
-                  fadeUpVariants
-                }
-                whileHover={{
-                  y: -2,
-                }}
+                variants={fadeUpVariants}
+                whileHover={{ y: -2 }}
                 className="
-                  flex
-                  items-center
-                  gap-[10px]
-                  rounded-full
-                  border
-                  border-[#F0F0F0]
-                  bg-white
-                  px-[6px]
-                  py-[6px]
-                  pr-[18px]
-                  shadow-[0_2px_10px_rgba(0,0,0,0.04)]
-                "
+            flex items-center gap-[10px]
+            rounded-full border border-[#F0F0F0]
+            bg-white px-[6px] py-[6px] pr-[18px]
+            shadow-[0_2px_10px_rgba(0,0,0,0.04)]
+          "
               >
-                <span
-                  className="
-                    flex
-                    h-[34px]
-                    w-[34px]
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-full
-                    bg-[#E8F0FE]
-                  "
-                >
+                <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#E8F0FE]">
                   <BarChart3
                     size={18}
                     strokeWidth={2}
@@ -1501,52 +1474,23 @@ const PartnerDirectory = () => {
                   />
                 </span>
 
-                <span
-                  className="
-                    text-[14px]
-                    font-normal
-                    text-[#222222]
-                  "
-                >
+                <span className="text-[14px] font-normal text-[#222222]">
                   Insights
                 </span>
               </motion.div>
 
               {/* SHARED EXPERTISE */}
-
               <motion.div
-                variants={
-                  fadeUpVariants
-                }
-                whileHover={{
-                  y: -2,
-                }}
+                variants={fadeUpVariants}
+                whileHover={{ y: -2 }}
                 className="
-                  flex
-                  items-center
-                  gap-[10px]
-                  rounded-full
-                  border
-                  border-[#F0F0F0]
-                  bg-white
-                  px-[6px]
-                  py-[6px]
-                  pr-[18px]
-                  shadow-[0_2px_10px_rgba(0,0,0,0.04)]
-                "
+            flex items-center gap-[10px]
+            rounded-full border border-[#F0F0F0]
+            bg-white px-[6px] py-[6px] pr-[18px]
+            shadow-[0_2px_10px_rgba(0,0,0,0.04)]
+          "
               >
-                <span
-                  className="
-                    flex
-                    h-[34px]
-                    w-[34px]
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-full
-                    bg-[#E8F0FE]
-                  "
-                >
+                <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#E8F0FE]">
                   <Star
                     size={17}
                     strokeWidth={2}
@@ -1555,13 +1499,7 @@ const PartnerDirectory = () => {
                   />
                 </span>
 
-                <span
-                  className="
-                    text-[14px]
-                    font-normal
-                    text-[#222222]
-                  "
-                >
+                <span className="text-[14px] font-normal text-[#222222]">
                   Shared Expertise
                 </span>
               </motion.div>
@@ -1569,38 +1507,31 @@ const PartnerDirectory = () => {
           </motion.div>
 
           {/* RIGHT HERO TEXT */}
-
           <motion.div
-            initial={{
-              opacity: 0,
-              x: 20,
-            }}
-            animate={{
-              opacity: 1,
-              x: 0,
-            }}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
             transition={{
               duration: 0.8,
               delay: 0.3,
               ease: [0.22, 1, 0.36, 1],
             }}
             className="
-              hidden
-              w-[45%]
-              pl-[30px]
-              text-left
-              lg:block
-            "
+        hidden
+        w-[45%]
+        pl-[30px]
+        text-left
+        lg:block
+      "
           >
             <h2
               className="
-                text-[25px]
-                font-semibold
-                uppercase
-                leading-[1.48]
-                tracking-[0.01em]
-                text-[#34434B]
-              "
+          text-[25px]
+          font-semibold
+          uppercase
+          leading-[1.48]
+          tracking-[0.01em]
+          text-[#34434B]
+        "
             >
               A Stronger
               <br />
@@ -1951,10 +1882,9 @@ const PartnerDirectory = () => {
                 sm:grid-cols-2
                 lg:grid-cols-3
 
-                ${
-                  isFetching
-                    ? "blur-[1px] opacity-70"
-                    : "blur-0 opacity-100"
+                ${isFetching
+                  ? "blur-[1px] opacity-70"
+                  : "blur-0 opacity-100"
                 }
               `}
             >
@@ -1979,7 +1909,7 @@ const PartnerDirectory = () => {
             <AnimatePresence>
               {!isError &&
                 filteredPartners.length ===
-                  0 && (
+                0 && (
                   <motion.div
                     initial={{
                       opacity: 0,

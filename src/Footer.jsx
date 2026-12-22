@@ -514,7 +514,7 @@ const Footer = () => {
               "
               style={{ fontFamily: POPPINS, fontWeight: 400 }}
             >
-              Terms of Policy
+              Terms and Policy
             </Link>
 
             {/* PRIVACY */}
